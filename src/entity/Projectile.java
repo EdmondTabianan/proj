@@ -1,7 +1,6 @@
 package entity;
 
 import main.GamePanel;
-import java.awt.Color;
 
 public class Projectile extends Entity {
 
@@ -64,28 +63,6 @@ public class Projectile extends Entity {
                 Entity monster = gp.monster[gp.currentMap][monsterIndex];
                 
                 if (monster != null && monster.invincible == false) {
-                    
-                    // APPLY SLOW EFFECT for ice projectiles
-                    if (this.name != null && this.name.equals("Ice")) {
-                        // Set slowed flag
-                        monster.slowed = true;
-                        monster.slowCounter = 0;
-                        monster.slowDuration = 180; // 3 seconds at 60 FPS
-                        
-                        // Store original speed if not already stored
-                        if (monster.defaultSpeed == 0) {
-                            monster.defaultSpeed = monster.speed;
-                        }
-                        
-                        // Apply slow effect (reduce speed by half)
-                        monster.speed = monster.defaultSpeed / 2;
-                        if (monster.speed < 1) monster.speed = 1;
-                        
-                        // Set blue tint as fallback (will be overridden by image if available)
-                        monster.tintColor = new Color(100, 150, 255, 150);
-                        
-                        gp.ui.showMessage("Monster slowed!");
-                    }
                     
                     // Damage the monster
                     gp.player.damageMonster(monsterIndex, this, this.attack, this.knockBackPower);
@@ -151,10 +128,7 @@ public class Projectile extends Entity {
         
         if (gp.player.invincible == false) {
             
-            int damage = attack - gp.player.defense;
-            if (damage < 1) {
-                damage = 1;
-            }
+            int damage = calculateDamageAfterDefense(attack, gp.player.defense);
             
             // Check if player is guarding
             if (gp.player.guarding == true) {

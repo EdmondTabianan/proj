@@ -15,7 +15,7 @@ public class OBJ_Sword_Normal extends Entity {
         description = "[" + name + "]\n Dull sword\n" + "attack: " + attackvalue;
         attackArea.width = 36;
         attackArea.height = 36;
-        price = 50;
+        price = 3;
         knockBackPower = 4;
         motion1_duration = 5;
         motion2_duration = 25;

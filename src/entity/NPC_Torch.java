@@ -29,22 +29,19 @@ public class NPC_Torch extends Entity {
     }
 
     public void getImage() {
-        // Load torch animation frames
-        down1 = setup("/npc/torch_down_1", gp.TileSize, gp.TileSize); // mid
-        down2 = setup("/npc/torch_down_2", gp.TileSize, gp.TileSize); // right
-        down3 = setup("/npc/torch_down_3", gp.TileSize, gp.TileSize); // left
-        
-        up1 = setup("/npc/torch_up_1", gp.TileSize, gp.TileSize);
-        up2 = setup("/npc/torch_up_2", gp.TileSize, gp.TileSize);
-        up3 = setup("/npc/torch_up_3", gp.TileSize, gp.TileSize);
-        
-        left1 = setup("/npc/torch_left_1", gp.TileSize, gp.TileSize);
-        left2 = setup("/npc/torch_left_2", gp.TileSize, gp.TileSize);
-        left3 = setup("/npc/torch_left_3", gp.TileSize, gp.TileSize);
-        
-        right1 = setup("/npc/torch_right_1", gp.TileSize, gp.TileSize);
-        right2 = setup("/npc/torch_right_2", gp.TileSize, gp.TileSize);
-        right3 = setup("/npc/torch_right_3", gp.TileSize, gp.TileSize);
+        down1 = setup("/objects/torch_1", gp.TileSize, gp.TileSize);
+        down2 = setup("/objects/torch_2", gp.TileSize, gp.TileSize);
+        down3 = setup("/objects/torch_3", gp.TileSize, gp.TileSize);
+
+        up1 = down1;
+        up2 = down2;
+        up3 = down3;
+        left1 = down1;
+        left2 = down2;
+        left3 = down3;
+        right1 = down1;
+        right2 = down2;
+        right3 = down3;
         
         // Set initial image
         image = down1;

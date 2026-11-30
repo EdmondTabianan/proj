@@ -21,7 +21,7 @@ public class OBJ_Arrows extends Projectile {
         this.useCost = 1;
         this.alive = false;
         this.value = 1;
-        this.price = 10;
+        this.price = 1;
         this.knockBackPower = 1;
         this.description = "[" + name + "]\nA sharp arrow to shoot.\nYou can pick up more";
     

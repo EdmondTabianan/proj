@@ -7,9 +7,11 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 
@@ -32,6 +34,8 @@ import object.OBJ_ice;
 
 import entity.Entity;
 import entity.Player;
+import entity.NPC_Ding;
+import monster.MON_anubis;
 
 public class UI {
     GamePanel gp;
@@ -46,6 +50,7 @@ public class UI {
     
     // NPC tracking for dialogue
     public int npcIndex = 0; // Track which NPC we're talking to
+    public Entity dialogueEntity;
     
     // Dialogue animation variables
     public String currentDialogue = "";
@@ -120,10 +125,16 @@ public class UI {
     }
 
     private void loadLogoImage() {
-        try {
-            logoImage = ImageIO.read(getClass().getResourceAsStream("/loading/logo.png"));
+        InputStream logoStream = getClass().getResourceAsStream("/loading/logo.png");
+        if (logoStream == null) {
+            logoImage = null;
+            return;
+        }
+
+        try (InputStream stream = logoStream) {
+            logoImage = ImageIO.read(stream);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new IllegalStateException("Unable to load /loading/logo.png", e);
         }
     }
 
@@ -390,7 +401,56 @@ public class UI {
         else if (gp.gameState == gp.endingState) {
             drawEndigScreen();
         }
-        
+
+        if (gp.bossBattleOn && gp.csManager.sceneNum != gp.csManager.anubis) {
+            drawBossHealthBar();
+        }
+    }
+
+    private void drawBossHealthBar() {
+        if (gp.currentMap < 0 || gp.currentMap >= gp.monster.length ||
+                gp.monster[gp.currentMap] == null) {
+            return;
+        }
+
+        MON_anubis boss = null;
+        for (Entity entity : gp.monster[gp.currentMap]) {
+            if (entity instanceof MON_anubis && entity.alive && !entity.dying) {
+                boss = (MON_anubis) entity;
+                break;
+            }
+        }
+        if (boss == null || boss.maxLife <= 0) {
+            return;
+        }
+
+        int barWidth = Math.min(500, gp.ScreenWidth - 48);
+        int barHeight = 22;
+        int barX = (gp.ScreenWidth - barWidth) / 2;
+        int barY = gp.ScreenHeight - gp.TileSize - barHeight;
+        int fillWidth = (int) ((barWidth - 4) *
+                Math.max(0.0, Math.min(1.0, (double) boss.life / boss.maxLife)));
+        Color originalColor = g2.getColor();
+        Font originalFont = g2.getFont();
+        Stroke originalStroke = g2.getStroke();
+
+        g2.setFont(new Font("Arial", Font.BOLD, 16));
+        String label = "ANUBIS";
+        int labelX = (gp.ScreenWidth - g2.getFontMetrics().stringWidth(label)) / 2;
+        g2.setColor(Color.WHITE);
+        g2.drawString(label, labelX, barY - 5);
+
+        g2.setColor(new Color(35, 20, 20, 220));
+        g2.fillRoundRect(barX, barY, barWidth, barHeight, 8, 8);
+        g2.setColor(new Color(170, 25, 30));
+        g2.fillRoundRect(barX + 2, barY + 2, fillWidth, barHeight - 4, 6, 6);
+        g2.setColor(new Color(230, 190, 90));
+        g2.setStroke(new BasicStroke(2));
+        g2.drawRoundRect(barX, barY, barWidth, barHeight, 8, 8);
+
+        g2.setColor(originalColor);
+        g2.setFont(originalFont);
+        g2.setStroke(originalStroke);
     }
 
     public void drawEndigScreen() {}
@@ -764,6 +824,9 @@ public class UI {
             gp.aSetter.setNPC(gp.currentMap);
             gp.aSetter.setMonster(gp.currentMap);
             gp.aSetter.setInteractiveTile(gp.currentMap);
+        }
+        if (!gp.saveLoad.ensurePlayerPositionIsFree()) {
+            showMessage("Could not find a safe position for the loaded player.");
         }
         
         // Reset player state to ensure smooth gameplay
@@ -1871,6 +1934,11 @@ public class UI {
         // draw price
         int itemIndex = getItemIndexOnSlot(npcSlotCol, npcSlotRow);
         if (itemIndex < npc.inventory.size()) {
+            Entity stockItem = npc.inventory.get(itemIndex);
+            boolean buyingArrows = stockItem instanceof OBJ_Arrows;
+            int existingStackIndex = !buyingArrows && stockItem.stackable
+                    ? gp.player.searchItemInInventory(stockItem.name)
+                    : -1;
             
             x = (int) (gp.TileSize*5.5);
             y = (int) (gp.TileSize*5.5);
@@ -1879,7 +1947,7 @@ public class UI {
             drawSubWindow(x, y, width, height);
             g2.drawImage(coin, x+10, y+10, 32, 32, null);
             
-            int price = npc.inventory.get(itemIndex).price;
+            int price = stockItem.price;
             String text = "" + price;
             x = getXforAlignToRightText(text, gp.TileSize*8 - 30);
             g2.drawString(text, x, y+35);
@@ -1892,25 +1960,59 @@ public class UI {
                     currentDialogue = "You don't have enough coin!";
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }
-                else if (gp.player.inventory.size() == gp.player.maxInventorySize) {
+                else if (!buyingArrows && existingStackIndex == -1 &&
+                        gp.player.inventory.size() >= gp.player.maxInventorySize) {
                     subState = 0; // Go back to main trade menu
                     gp.gameState = gp.dialogueState;
                     currentDialogue = "Your inventory is full!";
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }
                 else {
-                        
-                    gp.player.coin -= price;
-                    gp.player.inventory.add(npc.inventory.get(itemIndex));
-                    showMessage("Purchased: " + npc.inventory.get(itemIndex).name);
-                    subState = 0;  // Go back to main trade menu
-                    gp.gameState = gp.dialogueState;
-                    currentDialogue = "You bought " + npc.inventory.get(itemIndex).name + "!";
-                    gp.playSE(1); // Play purchase sound
-                    gp.keyH.enterPressed = false;  // Reset only after processing
+                    Entity purchasedItem = buyingArrows ? null : createMerchantPurchase(stockItem);
+                    if (!buyingArrows && purchasedItem == null) {
+                        subState = 0;
+                        gp.gameState = gp.dialogueState;
+                        currentDialogue = "This item is unavailable.";
+                        gp.keyH.enterPressed = false;
+                    } else {
+                        gp.player.coin -= price;
+
+                        if (buyingArrows) {
+                            gp.player.arrow += stockItem.amount;
+                            String arrowLabel = stockItem.amount == 1 ? "arrow" : "arrows";
+                            showMessage("Purchased " + stockItem.amount + " " + arrowLabel + ".");
+                            currentDialogue = "You bought " + stockItem.amount + " " + arrowLabel + "!";
+                        } else if (existingStackIndex >= 0) {
+                            Entity existingStack = gp.player.inventory.get(existingStackIndex);
+                            existingStack.amount += purchasedItem.amount;
+                            showMessage("Purchased: " + purchasedItem.name + " ("
+                                    + existingStack.amount + ")");
+                            currentDialogue = "You bought " + purchasedItem.name + "!";
+                        } else {
+                            purchasedItem.amount = 1;
+                            gp.player.inventory.add(purchasedItem);
+                            showMessage("Purchased: " + purchasedItem.name);
+                            currentDialogue = "You bought " + purchasedItem.name + "!";
+                        }
+
+                        subState = 0;  // Go back to main trade menu
+                        gp.gameState = gp.dialogueState;
+                        gp.playSE(1); // Play purchase sound
+                        gp.keyH.enterPressed = false;  // Reset only after processing
+                    }
                 }
             }
         }
+    }
+
+    private Entity createMerchantPurchase(Entity stockItem) {
+        if (stockItem instanceof OBJ_Axe) return new OBJ_Axe(gp);
+        if (stockItem instanceof OBJ_Potion_Blue) return new OBJ_Potion_Blue(gp);
+        if (stockItem instanceof OBJ_Potion_Red) return new OBJ_Potion_Red(gp);
+        if (stockItem instanceof OBJ_Sword_Normal) return new OBJ_Sword_Normal(gp);
+        if (stockItem instanceof OBJ_Shield_Wood) return new OBJ_Shield_Wood(gp);
+        if (stockItem instanceof OBJ_bow_normal) return new OBJ_bow_normal(gp);
+        return null;
     }
 
     
@@ -2092,10 +2194,10 @@ public class UI {
                     textY += 25;
                 }
                 else if (gp.questProgress == 3) {
-                    if (gp.player.killCount < 3) {
-                        g2.drawString("   ▶ Kill Snakes: " + gp.player.killCount + "/3", textX + 15, textY);
+                    if (gp.player.snakeKillCount < 3) {
+                        g2.drawString("   ▶ Kill Snakes: " + gp.player.snakeKillCount + "/3", textX + 15, textY);
                         textY += 25;
-                        drawProgressBar(textX + 15, textY - 12, 180, 15, (gp.player.killCount * 100) / 3);
+                        drawProgressBar(textX + 15, textY - 12, 180, 15, (gp.player.snakeKillCount * 100) / 3);
                     } else {
                         g2.setColor(new Color(255, 255, 100));
                         g2.drawString("   ✓ Snakes: COMPLETED", textX + 15, textY);
@@ -2140,18 +2242,31 @@ public class UI {
                 g2.setFont(g2.getFont().deriveFont(20f));
                 
                 if (gp.questProgress == 3) {
-                    int totalKills = (gp.player != null) ? gp.player.killCount : 0;
-                    if (totalKills < 6) {
+                    boolean dingTrialStarted = false;
+                    if (gp.npc != null && gp.npc.length > 1 && gp.npc[1] != null) {
+                        for (Entity npc : gp.npc[1]) {
+                            if (npc instanceof NPC_Ding) {
+                                dingTrialStarted = npc.questState == 1;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!dingTrialStarted) {
                         g2.drawString("   ▶ Talk to Ding in northern ruins", textX + 15, textY);
                         textY += 25;
-                        g2.drawString("   ▶ Monster Kills: " + totalKills + "/6", textX + 15, textY);
-                        textY += 25;
-                        drawProgressBar(textX + 15, textY - 12, 180, 15, (totalKills * 100) / 6);
                     } else {
-                        g2.setColor(new Color(255, 255, 100));
-                        g2.drawString("   ✓ Monster Kills: " + totalKills + "/6", textX + 15, textY);
-                        textY += 25;
-                        g2.drawString("   ! Return to Ding for PYRAMID KEY", textX + 15, textY);
+                        int totalKills = (gp.player != null) ? gp.player.killCount : 0;
+                        if (totalKills < 12) {
+                            g2.drawString("   ▶ Monster Kills: " + totalKills + "/12", textX + 15, textY);
+                            textY += 25;
+                            drawProgressBar(textX + 15, textY - 12, 180, 15, (totalKills * 100) / 12);
+                        } else {
+                            g2.setColor(new Color(255, 255, 100));
+                            g2.drawString("   ✓ Monster Kills: " + totalKills + "/12", textX + 15, textY);
+                            textY += 25;
+                            g2.drawString("   ! Return to Ding for PYRAMID KEY", textX + 15, textY);
+                        }
                     }
                     textY += 25;
                 }
@@ -2306,6 +2421,7 @@ public class UI {
         // Close instruction
         g2.setFont(g2.getFont().deriveFont(16f));
         g2.setColor(Color.white);
+        
         g2.drawString("Press Q to close", textX, navY + 25);
     }
     

@@ -8,10 +8,13 @@ import java.util.Comparator;
 import javax.swing.JPanel;
 
 import ai.PathFinder;
+import data.Progress;
 import data.SaveLoad;
 import entity.Entity;
 import entity.NPC_blueboy;
 import entity.Player;
+import monster.MON_anubis;
+import object.OBJ_IronDoor;
 import tile.TileManager;
 import tile_interactive.InteractiveTile;
 import main.CutsceneManager;
@@ -87,6 +90,7 @@ public class GamePanel extends JPanel implements Runnable {
     public boolean bossBattleOn = false;
 
     public int questProgress = 0; // Track quest progress
+    public boolean dingTrialStarted = false;
 
     public int monsterRespawnCounter = 0;
     private boolean loadingStarted = false;
@@ -124,6 +128,7 @@ public class GamePanel extends JPanel implements Runnable {
             removeTempEntity(); // Remove temporary entities like boss doors
             bossBattleOn = false;
             questProgress = 0; // Reset quest progress
+            dingTrialStarted = false;
             
             // Reset all assets
             aSetter.resetAllPickedUpItems();
@@ -142,7 +147,50 @@ public class GamePanel extends JPanel implements Runnable {
             // Just retry from game over - keep items and progress
             player.respawnAtMapEntrance(currentMap); // Respawn at safe location
             player.resetLifeAndMana(); // Just restore health/mana
+            if (currentMap == 5) {
+                resetAnubisEncounter();
+            }
         }
+    }
+
+    private void resetAnubisEncounter() {
+        int bossSlot = -1;
+        for (int i = 0; i < monster[5].length; i++) {
+            if (monster[5][i] instanceof MON_anubis) {
+                bossSlot = i;
+                break;
+            }
+        }
+        if (bossSlot == -1) {
+            for (int i = 0; i < monster[5].length; i++) {
+                if (monster[5][i] == null) {
+                    bossSlot = i;
+                    break;
+                }
+            }
+        }
+        if (bossSlot == -1) {
+            throw new IllegalStateException("No available monster slot to reset Anubis.");
+        }
+
+        MON_anubis anubis = new MON_anubis(this);
+        anubis.worldX = TileSize * 23;
+        anubis.worldY = TileSize * 20;
+        monster[5][bossSlot] = anubis;
+
+        for (int i = 0; i < obj[5].length; i++) {
+            Entity object = obj[5][i];
+            if (object != null && object.temp && OBJ_IronDoor.objName.equals(object.name)) {
+                obj[5][i] = null;
+            }
+        }
+
+        Progress.anubisBossDeafeated = false;
+        bossBattleOn = false;
+        csManager.sceneNum = csManager.NA;
+        csManager.scenePhase = 0;
+        player.drawing = true;
+        ui.npc = null;
     }
 
     public void startGameThread() {
@@ -154,12 +202,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     @Override
     public void run() {
-        double drawInterval = 1000000000 / FPS;
-        double delta = 0;
-        long lastTime = System.nanoTime();
-        long currentTime;
-        long timer = 0;
-        long drawCount = 0;
+        long frameDurationNanos = 1000000000L / FPS;
 
         // Start loading ONLY ONCE
         if (!loadingStarted) {
@@ -180,22 +223,21 @@ public class GamePanel extends JPanel implements Runnable {
         }
 
         while (gameThread != null) {
-            currentTime = System.nanoTime();
+            long frameStart = System.nanoTime();
+            update();
+            repaint();
 
-            delta += (currentTime - lastTime) / drawInterval;
-            timer += (currentTime - lastTime);
-            lastTime = currentTime;
-
-            if (delta >= 1) {
-                update();
-                repaint();
-                delta--;
-                drawCount++;
-            }
-            
-            if (timer >= 1000000000) {
-                drawCount = 0;
-                timer = 0;
+            long remainingNanos = frameDurationNanos - (System.nanoTime() - frameStart);
+            if (remainingNanos > 0) {
+                try {
+                    long sleepMillis = remainingNanos / 1000000L;
+                    int sleepNanos = (int)(remainingNanos % 1000000L);
+                    Thread.sleep(sleepMillis, sleepNanos);
+                } catch (InterruptedException e) {
+                    gameThread = null;
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
         }
     }
@@ -392,6 +434,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void playMusic(int i) {
         if (loadingManager != null && !loadingManager.isLoading()) {
+            music.stop();
             music.setFile(i);
             music.loop();
         }

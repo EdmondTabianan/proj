@@ -176,14 +176,12 @@ public class NPC_vhong extends Entity {
                 break;
                 
             case 4:
-                // Snake quest complete - Vhong acknowledges progress
+                // Both trials are complete; the Pyramid Key is waiting.
                 dialoguePages = new String[] {
                     "I heard you defeated the snakes!",
-                    "The snake key you found will allow you to sail.",
-                    "But the real challenge lies in the pyramid.",
-                    "Find the pyramid key and discover the lost tomb!",
-                    "Now you should find Ding in the northern ruins.",
-                    "He has one final challenge for you."
+                    "You also completed Ding's final trial.",
+                    "The Pyramid Key is hidden in the northern ruins.",
+                    "Find it, then sail to the lost tomb!"
                 };
                 this.questState = 3;      // Post-quest
                 this.questStatus = 0;      // No marker
@@ -253,7 +251,6 @@ public class NPC_vhong extends Entity {
         // Case 1: First meeting completed - move to quest active (0 → 1)
         if (gp.questProgress == 0 && slimesSpawned) {
             gp.questProgress = 1;
-            System.out.println(" QUEST PROGRESS: 0 → 1 (Slime quest active)");
         }
         
         // Case 2: Quest completed (killCount >= 3) - give tablet reward (1 → 2)
@@ -265,35 +262,8 @@ public class NPC_vhong extends Entity {
             // RESET KILL COUNT HERE - After slime quest complete, before snake quest
             if (gp.player != null) {
                 gp.player.killCount = 0;
-                System.out.println(" Kill count reset to 0 for snake quest");
-            }
-            System.out.println(" QUEST PROGRESS: 1 → 2 (Slime quest complete, tablet spawned)");
-        }
-        
-        // Case 3: Move to post-quest dialogue (2 → 3)
-        if (gp.questProgress == 2 && this.questState == 2) {
-            gp.questProgress = 3;
-            System.out.println(" QUEST PROGRESS: 2 → 3 (Snake quest unlocked)");
-            
-            // RESET KILL COUNT HERE (backup) - Just to be safe
-            if (gp.player != null) {
-                gp.player.killCount = 0;
-                System.out.println(" Kill count reset to 0 (backup)");
             }
         }
-        
-        // Case 4: Final completion "ding" (3 → 4) - before Ding's quest
-        if (gp.questProgress == 3 && this.questState == 3) {
-            gp.questProgress = 4;
-            System.out.println(" QUEST PROGRESS: 3 → 4 (Final quest stage - Ding)");
-            
-            // RESET KILL COUNT HERE - Before Ding's final quest (total monster count)
-            if (gp.player != null) {
-                gp.player.killCount = 0;
-                System.out.println(" Kill count reset to 0 for Ding's final quest");
-            }
-        }
-        
         // Update quest marker status based on tablet
         if (tabletSpawned) {
             this.questStatus = 1; // Keep marker until tablet picked up
@@ -340,9 +310,7 @@ public class NPC_vhong extends Entity {
             }
         }
         
-        if (slimesSpawnedCount > 0) {
-            System.out.println(" Spawned " + slimesSpawnedCount + " slimes in the desert");
-        }
+        // Slimes are spawned directly into the desert.
     }
     
     public void spawnTablet() {
@@ -361,7 +329,6 @@ public class NPC_vhong extends Entity {
                 gp.obj[currentMap][i].worldY = gp.TileSize * tabletY;
                 tabletSpawned = true;
                 gp.ui.showMessage("An ancient tablet appears next to Vhong!");
-                System.out.println(" Tablet spawned at: " + tabletX + ", " + tabletY);
                 break;
             }
         }

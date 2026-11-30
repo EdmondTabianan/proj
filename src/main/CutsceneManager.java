@@ -40,6 +40,7 @@ public class CutsceneManager {
     public void scene_AnubisBoss() {
         // PHASE 0: Setup - spawn door and dummy player
         if (scenePhase == 0) {
+            gp.stopMusic();
             gp.bossBattleOn = true;
             
             // Reset tracking variables
@@ -131,8 +132,6 @@ public class CutsceneManager {
                         gp.ui.setDialogue(dialoguePages);
                         gp.gameState = gp.dialogueState;
                         anubisDialogueStarted = true;
-
-                        System.out.println("Anubis dialogue started with " + anubisDialogueLength + " pages");
                         
                         break;
                     }
@@ -146,13 +145,11 @@ public class CutsceneManager {
                 if (anubisDialogueLength > 4) {
                     scenePhase = 4;
                     phaseAdvanced = true;
-                    System.out.println("Advanced to phase 4 - dialogue had " + anubisDialogueLength + " pages (> 3)");
                 } else {
                     // Dialogue had 3 or fewer pages - still advance to phase 4
                     // (or you could handle differently)
                     scenePhase = 4;
                     phaseAdvanced = true;
-                    System.out.println("Advanced to phase 4 - dialogue had " + anubisDialogueLength + " pages (<= 3)");
                 }
             }
         }

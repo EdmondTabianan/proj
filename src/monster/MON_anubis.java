@@ -19,6 +19,7 @@ public class MON_anubis extends Entity {
 
     GamePanel gp;
     private Random random = new Random();
+    private boolean rageMode;
     public static final String MONSTER_NAME = "Anubis"; 
 
     public MON_anubis(GamePanel gp) {
@@ -34,13 +35,7 @@ public class MON_anubis extends Entity {
         defaultSpeed = 1;
         speed = defaultSpeed;
 
-        // Level scaling
-        int playerLevel = 1;
-        if (gp.player != null) {
-            playerLevel = gp.player.level;
-        }
-        
-        maxLife = 25;
+        maxLife = 250;
         life = maxLife;
         strength = 5;
         attack = strength;
@@ -49,22 +44,22 @@ public class MON_anubis extends Entity {
 
         int spriteSize = gp.TileSize * 5;
 
-        // 🎯 Foot-centered hitbox
-        solidArea.x = spriteSize / 3;          // centered horizontally
-        solidArea.y = spriteSize - gp.TileSize * 2; // bottom area (feet zone)
-        solidArea.width = spriteSize / 3;      // narrower body
-        solidArea.height = gp.TileSize * 2;    // short vertical box
+        // Keep Anubis movement/collision on its feet, not its full sprite.
+        solidArea.x = gp.TileSize;
+        solidArea.y = spriteSize - gp.TileSize;
+        solidArea.width = gp.TileSize * 3;
+        solidArea.height = gp.TileSize;
 
         solidAreaDefaultX = solidArea.x;
         solidAreaDefaultY = solidArea.y;
 
         // Attack area for hit detection
-        attackArea.width = 170;
-        attackArea.height = 170;
+        attackArea.width = gp.TileSize * 3;
+        attackArea.height = gp.TileSize * 2;
         
         // Motion durations
-        motion1_duration = 25;
-        motion2_duration = 50;
+        motion1_duration = 30;
+        motion2_duration = 65;
 
         getImage();
         getAttackImage();
@@ -72,6 +67,28 @@ public class MON_anubis extends Entity {
         
         // Set spawn point
         setSpawnPoint(worldX, worldY);
+    }
+
+    @Override
+    public int getCenterX() {
+        return worldX + solidArea.x + solidArea.width / 2;
+    }
+
+    @Override
+    public int getCenterY() {
+        return worldY + solidArea.y + solidArea.height / 2;
+    }
+
+    @Override
+    public void update() {
+        if (!rageMode && life > 0 && (long) life * 100 <= (long) maxLife * 35) {
+            rageMode = true;
+            defaultSpeed = 2;
+            speed = defaultSpeed;
+            attack = strength + 2;
+            gp.ui.showMessage("Anubis enters rage mode!");
+        }
+        super.update();
     }
 
     public void getImage() {
@@ -84,7 +101,6 @@ public class MON_anubis extends Entity {
         left2 = setup("/monster/anubis_left_2", gp.TileSize * i, gp.TileSize * i);
         right1 = setup("/monster/anubis_right_1", gp.TileSize * i, gp.TileSize * i);
         right2 = setup("/monster/anubis_right_2", gp.TileSize * i, gp.TileSize * i);
-        slowEffectImage = setup("/effects/slow_effect", gp.TileSize * i, gp.TileSize * i);
     }
     
     public void getAttackImage() {
@@ -144,21 +160,12 @@ public class MON_anubis extends Entity {
     }
     public void setAction() {
         if (gp.player == null) return;
-    
-        // ===== CHASE PLAYER =====
-        if (gettileDistance(gp.player) < 10) {
-            moveTowardPlayer(60);
-        }
+
+        updatePathfinding(gp.player, 5, 15);
 
         if (attacking == false) {
-            checkAttackOrNot(40, gp.TileSize*10, gp.TileSize*5);
+            checkAttackOrNot(rageMode ? 24 : 40, gp.TileSize * 4, gp.TileSize * 2);
         }
-
-        // ===== RANDOM MOVEMENT =====
-        getRandomDirection();
-
-        // Check if should start chasing using parent method
-        checkStartChasingOrNot(gp.player, 5, 100);
     }
 
     public void damageReaction() {
@@ -169,9 +176,8 @@ public class MON_anubis extends Entity {
         invincibleCounter = 0;
 
         if (gp.player != null) {
-            // Face the player (look at attacker)
-            int dx = gp.player.worldX - worldX;
-            int dy = gp.player.worldY - worldY;
+            int dx = gp.player.getCenterX() - getCenterX();
+            int dy = gp.player.getCenterY() - getCenterY();
             
             if (Math.abs(dx) > Math.abs(dy)) {
                 Direction = (dx > 0) ? "right" : "left";

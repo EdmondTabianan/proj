@@ -12,7 +12,7 @@ public class OBJ_Shield_Wood extends Entity {
         down1 = setup("/objects/shield_wood", gp.TileSize, gp.TileSize);
         defenseValue = 1;
         description = "[" + name + "]\nAn old wooden shield\nDefense: " + defenseValue;
-        price = 150;
+        price = 3;
         
         // Optional: Add these if you want more shield functionality
         knockBackPower = 10;      // Small knockback when blocking

@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Random;
 
@@ -53,7 +55,15 @@ public class Entity {
     public boolean knockBack = false;
     public boolean action = false;
     public boolean talk = false;
-    public boolean slowed = false;
+    public boolean frozen = false;
+    public BufferedImage freezeEffectImage;
+    public boolean pathFound = false;
+    private int pathSearchCooldown = 0;
+    private int cachedPathMap = -1;
+    private int cachedStartCol = -1;
+    private int cachedStartRow = -1;
+    private int cachedGoalCol = -1;
+    private int cachedGoalRow = -1;
 
     public boolean guarding = false;
     public boolean transparent = false;
@@ -62,10 +72,8 @@ public class Entity {
     public boolean sleep = false;
     public boolean drawing = true;
 
-    // slow effect
-    public BufferedImage slowEffectImage;
-    public int slowCounter = 0;
-    public final int SLOW_DURATION = 120;
+    public int freezeCounter = 0;
+    public final int FREEZE_DURATION = 90;
 
     // counter 
     public int spriteCounter = 0;
@@ -116,8 +124,6 @@ public class Entity {
     public int knockBackPower = 0; 
     public boolean stackable = false;
     public int amount = 1;
-    public int slowDuration = 0;
-    public int slowAmount = 0;
 
     public int questProgress = 0;
     public int questStatus; // 0 - inactive 1 - active
@@ -182,12 +188,14 @@ public class Entity {
     }
 
     public int getCenterX() {
-        int centerX = worldX + left1.getWidth()/2;
+        int imageWidth = left1 != null ? left1.getWidth() : gp.TileSize;
+        int centerX = worldX + imageWidth / 2;
         return centerX;
     }
 
     public int getCenterY() {
-        int centerY = worldY + up1.getHeight()/2;
+        int imageHeight = up1 != null ? up1.getHeight() : gp.TileSize;
+        int centerY = worldY + imageHeight / 2;
         return centerY;
     }
 
@@ -237,6 +245,7 @@ public class Entity {
             for (int i = 0; i < gp.npc[gp.currentMap].length; i++) {
                 if (gp.npc[gp.currentMap][i] == this) {
                     gp.ui.npcIndex = i;
+                    gp.ui.dialogueEntity = this;
                     return;
                 }
             }
@@ -247,6 +256,7 @@ public class Entity {
             for (int i = 0; i < gp.monster[gp.currentMap].length; i++) {
                 if (gp.monster[gp.currentMap][i] == this) {
                     gp.ui.npcIndex = i;
+                    gp.ui.dialogueEntity = this;
                     return;
                 }
             }
@@ -284,6 +294,7 @@ public class Entity {
      */
     public void speak() {
         facePlayer();
+        gp.ui.dialogueEntity = this;
         
         // Find this entity's index in the npc/monster array
         findMyIndex();
@@ -334,7 +345,10 @@ public class Entity {
      * Hook for subclasses to add post-dialogue actions
      */
     public void afterDialogue() {
-        // Override in subclasses if needed
+        if (dialogues != null && dialogueIndex + 1 < dialogues.length &&
+                dialogues[dialogueIndex + 1] != null && dialogues[dialogueIndex + 1][0] != null) {
+            dialogueIndex++;
+        }
     }
     
     public void facePlayer() {
@@ -351,6 +365,18 @@ public class Entity {
     public void interact() {}
     public void use(Entity entity) {}
     public void checkDrop() {}
+
+    public void freeze() {
+        frozen = true;
+        freezeCounter = 0;
+        knockBack = false;
+        knockBackCounter = 0;
+        attacker = null;
+        knockbackDirection = null;
+        if (freezeEffectImage == null) {
+            freezeEffectImage = setup("/effects/frozen_effect", gp.TileSize, gp.TileSize);
+        }
+    }
     
     public void dropItem(Entity droppedItem) {
         for (int i = 0; i < gp.obj[1].length; i++) {
@@ -382,6 +408,7 @@ public class Entity {
                     // Check if in contact and push monster back
                     boolean contactPlayer = gp.cChecker.checkPlayer(this);
                     if (contactPlayer == true) {
+                        collisionOn = true;
                         // Knockback the monster away from player
                         int knockbackPower = 2;
                         setKnockBack(this, gp.player, knockbackPower);
@@ -390,6 +417,7 @@ public class Entity {
                     // Normal collision when player is not guarding
                     boolean contactPlayer = gp.cChecker.checkPlayer(this);
                     if (contactPlayer == true) {
+                        collisionOn = true;
                         damageplayer(attack);
                     }
                 }
@@ -425,6 +453,22 @@ public class Entity {
     }
     
     public void update() {
+        if (frozen) {
+            freezeCounter++;
+            if (invincible) {
+                invincibleCounter++;
+                if (invincibleCounter > 60) {
+                    invincible = false;
+                    invincibleCounter = 0;
+                }
+            }
+            if (freezeCounter >= FREEZE_DURATION) {
+                frozen = false;
+                freezeCounter = 0;
+            }
+            return;
+        }
+
         if (Direction == null) {
             Direction = "down";
         }
@@ -451,11 +495,13 @@ public class Entity {
                     dy = worldY - gp.player.worldY;
                 }
         
-                String moveDirection = "";
-                if (Math.abs(dx) > Math.abs(dy)) {
-                    moveDirection = (dx > 0) ? "right" : "left";
-                } else {
-                    moveDirection = (dy > 0) ? "down" : "up";
+                String moveDirection = knockbackDirection;
+                if (moveDirection == null) {
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        moveDirection = (dx > 0) ? "right" : "left";
+                    } else {
+                        moveDirection = (dy > 0) ? "down" : "up";
+                    }
                 }
         
                 knockbackDirection = moveDirection;
@@ -617,21 +663,34 @@ public class Entity {
         }
     }
     
-    public void checkStartChasingOrNot(Entity target, int distance, int rate) {
-        if (gettileDistance(target) < distance ) {
-            int i = new Random().nextInt(rate);
-            if (i == 0) {
-                onPath = true;
-            }
+    public void checkStartChasingOrNot(Entity target, int distance) {
+        if (target != null && gettileDistance(target) <= distance) {
+            onPath = true;
         }
     }
     
-    public void checkStopChasingOrNot(Entity target, int distance, int rate) {
-        if (gettileDistance(target) > distance ) {
-            int i = new Random().nextInt(rate);
-            if (i == 0) {
-                onPath = false;
-            }
+    public void checkStopChasingOrNot(Entity target, int distance) {
+        if (target == null || gettileDistance(target) > distance) {
+            onPath = false;
+        }
+    }
+
+    public void updatePathfinding(Entity target, int startDistance, int stopDistance) {
+        if (target == null) {
+            onPath = false;
+            return;
+        }
+
+        if (onPath) {
+            checkStopChasingOrNot(target, stopDistance);
+        } else {
+            checkStartChasingOrNot(target, startDistance);
+        }
+
+        if (onPath) {
+            searchPath(getGoalCol(target), getGoalRow(target));
+        } else {
+            getRandomDirection();
         }
     }
     
@@ -658,39 +717,51 @@ public class Entity {
         if (spriteCounter > motion1_duration && spriteCounter <= motion2_duration) {
             spriteNum = 2;
 
-            int currentWorldX = worldX;
-            int currentWorldY = worldY;
             int solidAreaWidth = solidArea.width;
             int solidAreaHeight = solidArea.height;
+            int solidAreaX = solidArea.x;
+            int solidAreaY = solidArea.y;
             
             switch (Direction) {
-                case "up": worldY -= attackArea.height; break;
-                case "down": worldY += attackArea.height; break;
-                case "left": worldX -= attackArea.width; break;
-                case "right": worldX += attackArea.width; break;
+                case "up":
+                    solidArea.x = solidAreaX + (solidAreaWidth - attackArea.width) / 2;
+                    solidArea.y = solidAreaY - attackArea.height;
+                    break;
+                case "down":
+                    solidArea.x = solidAreaX + (solidAreaWidth - attackArea.width) / 2;
+                    solidArea.y = solidAreaY + solidAreaHeight;
+                    break;
+                case "left":
+                    solidArea.x = solidAreaX - attackArea.width;
+                    solidArea.y = solidAreaY + (solidAreaHeight - attackArea.height) / 2;
+                    break;
+                case "right":
+                    solidArea.x = solidAreaX + solidAreaWidth;
+                    solidArea.y = solidAreaY + (solidAreaHeight - attackArea.height) / 2;
+                    break;
             }
             
             solidArea.width = attackArea.width;
             solidArea.height = attackArea.height;
 
             if (type == type_monster) {
-                if (gp.cChecker.checkPlayer(this) == true) {
+                if (gp.cChecker.checkPlayerOverlap(this)) {
                     damageplayer(attack);
                 }
             }
             else {
-                int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
+                int monsterIndex = gp.cChecker.checkEntityOverlap(this, gp.monster);
                 gp.player.damageMonster(monsterIndex, this, attack, knockBackPower);
 
-                int iTileIndex = gp.cChecker.checkEntity(this, gp.iTile);
+                int iTileIndex = gp.cChecker.checkEntityOverlap(this, gp.iTile);
                 gp.player.damageInteractiveTile(iTileIndex);
 
-                int projectileIndex = gp.cChecker.checkEntity(this, gp.projectile);
+                int projectileIndex = gp.cChecker.checkEntityOverlap(this, gp.projectile);
                 gp.player.damageProjectile(projectileIndex);
             }
             
-            worldX = currentWorldX;
-            worldY = currentWorldY;
+            solidArea.x = solidAreaX;
+            solidArea.y = solidAreaY;
             solidArea.width = solidAreaWidth;
             solidArea.height = solidAreaHeight;
         }
@@ -701,6 +772,16 @@ public class Entity {
         } 
     }
     
+    public static int calculateDamageAfterDefense(int attack, int defense) {
+        if (attack <= 0) {
+            return 0;
+        }
+
+        double armor = Math.max(0, defense);
+        double damageMultiplier = 1.0 / (1.0 + 0.06 * armor);
+        return Math.max(1, (int) Math.round(attack * damageMultiplier));
+    }
+
     public void damageplayer(int attack) {
         int screenX = worldX;
         int screenY = worldY;
@@ -712,10 +793,7 @@ public class Entity {
 
         if (gp.player.invincible == false) {
             
-            int damage = attack - gp.player.defense;
-            if (damage < 1) {
-                damage = 1;
-            }
+            int damage = calculateDamageAfterDefense(attack, gp.player.defense);
             
             String canGuardDirection = getOppositeDirection(Direction);
             
@@ -744,7 +822,7 @@ public class Entity {
         target.knockBack = true;
         target.knockBackCounter = 0;
         target.knockBackPower = knockBackPower;
-        target.knockbackDirection = getOppositeDirection(attacker.Direction);
+        target.knockbackDirection = attacker instanceof Player ? attacker.Direction : null;
     }
 
     public void moveTowardPlayer (int interval) {
@@ -911,29 +989,22 @@ public class Entity {
             
             changeAlpha(g2, 1f);
     
-            if (slowed == true) {
-                slowCounter++;
-                
-                float alpha = 0.5f;
-                
-                if (slowCounter > SLOW_DURATION - 30) {
-                    alpha = 0.5f * (float)(SLOW_DURATION - slowCounter) / 30;
-                    if (alpha < 0) alpha = 0;
+            if (frozen && freezeEffectImage != null) {
+                int effectWidth = freezeEffectImage.getWidth();
+                int effectHeight = freezeEffectImage.getHeight();
+                int effectX = tempScreenX + (drawWidth - effectWidth) / 2;
+                int effectY = tempScreenY + drawHeight - effectHeight;
+
+                if (drawWidth > gp.TileSize || drawHeight > gp.TileSize) {
+                    effectX = tempScreenX;
+                    effectY = tempScreenY;
+                    effectWidth = drawWidth;
+                    effectHeight = drawHeight;
                 }
-                
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-                
-                if (slowEffectImage != null) {
-                    g2.drawImage(slowEffectImage, screenX, screenY, imageWidth, imageHeight, null);
-                }
-                
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
-                
-                if (slowCounter >= SLOW_DURATION) {
-                    slowed = false;
-                    slowCounter = 0;
-                    speed = defaultSpeed;
-                }
+
+                changeAlpha(g2, 0.75f);
+                g2.drawImage(freezeEffectImage, effectX, effectY, effectWidth, effectHeight, null);
+                changeAlpha(g2, 1f);
             }
         }
     }   
@@ -962,64 +1033,57 @@ public class Entity {
     
     public BufferedImage setup(String imagePath, int width, int height) {
         UtilityTool uTool = new UtilityTool();
-        BufferedImage image = null;
+        try (InputStream imageStream = getClass().getResourceAsStream(imagePath + ".png")) {
+            if (imageStream == null) {
+                throw new IllegalStateException("Image resource not found on classpath: " + imagePath + ".png");
+            }
 
-        try {
-            image = ImageIO.read(getClass().getResourceAsStream(imagePath + ".png"));
-            image = uTool.scaleImage(image, width, height);
-        } catch (Exception e) {
-            e.printStackTrace();
+            BufferedImage image = ImageIO.read(imageStream);
+            if (image == null) {
+                throw new IllegalStateException("Unsupported image resource: " + imagePath + ".png");
+            }
+            return uTool.scaleImage(image, width, height);
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to read image resource: " + imagePath + ".png", e);
         }
-        return image;
     }
     
     public void searchPath(int goalCol, int goalRow) {
         int startCol = (worldX + solidArea.x) / gp.TileSize;
         int startRow = (worldY + solidArea.y) / gp.TileSize;
+        int map = gp.currentMap;
+
+        if (map == cachedPathMap && startCol == cachedStartCol && startRow == cachedStartRow &&
+                goalCol == cachedGoalCol && goalRow == cachedGoalRow && pathSearchCooldown < 15) {
+            pathSearchCooldown++;
+            return;
+        }
+
+        cachedPathMap = map;
+        cachedStartCol = startCol;
+        cachedStartRow = startRow;
+        cachedGoalCol = goalCol;
+        cachedGoalRow = goalRow;
+        pathSearchCooldown = 0;
 
         gp.pFinder.setNodes(startCol, startRow, goalCol, goalRow, this);
+        pathFound = gp.pFinder.search() && !gp.pFinder.pathList.isEmpty();
 
-        if (gp.pFinder.search() == true) {
+        if (pathFound) {
             int nextX = gp.pFinder.pathList.get(0).col * gp.TileSize;
             int nextY = gp.pFinder.pathList.get(0).row * gp.TileSize;
 
-            int enLeftX = worldX + solidArea.x;
-            int enRightX = worldX + solidArea.x + solidArea.width;
-            int enTopY = worldY + solidArea.y;
-            int enBottomY = worldY + solidArea.y + solidArea.height;
+            int entityCenterX = worldX + solidArea.x + solidArea.width / 2;
+            int entityCenterY = worldY + solidArea.y + solidArea.height / 2;
+            int nextCenterX = nextX + gp.TileSize / 2;
+            int nextCenterY = nextY + gp.TileSize / 2;
+            int xDistance = nextCenterX - entityCenterX;
+            int yDistance = nextCenterY - entityCenterY;
 
-            if (enTopY > nextY && enLeftX >= nextX && enRightX < nextX + gp.TileSize) {
-                Direction = "up";
-            } else if (enBottomY < nextY + gp.TileSize && enLeftX >= nextX && enRightX < nextX + gp.TileSize) {
-                Direction = "down";
-            } else if (enTopY >= nextY && enBottomY < nextY + gp.TileSize) {
-                if (enLeftX > nextX) {
-                    Direction = "left";
-                }
-                if (enRightX < nextX + gp.TileSize) {
-                    Direction = "right";
-                }
-            } 
-            else if (enTopY > nextY && enLeftX > nextX) {
-                Direction = "up";
-                if (collisionOn == true) {
-                    Direction = "left";
-                }
-            } else if (enTopY > nextY && enRightX < nextX + gp.TileSize) {
-                Direction = "up";
-                if (collisionOn == true) {
-                    Direction = "right";
-                }
-            } else if (enBottomY < nextY + gp.TileSize && enLeftX > nextX) {
-                Direction = "down";
-                if (collisionOn == true) {
-                    Direction = "left";
-                }
-            } else if (enBottomY < nextY + gp.TileSize && enRightX < nextX + gp.TileSize) {
-                Direction = "down";
-                if (collisionOn == true) {
-                    Direction = "right";
-                }
+            if (Math.abs(xDistance) > Math.abs(yDistance)) {
+                Direction = xDistance < 0 ? "left" : "right";
+            } else {
+                Direction = yDistance < 0 ? "up" : "down";
             }
         }
     }

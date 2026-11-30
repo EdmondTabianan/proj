@@ -1,6 +1,8 @@
 package entity;
 
 import main.KeyHandler;
+import monster.MON_anubis;
+import monster.MON_Snake;
 import object.OBJ_Arrows;
 import object.OBJ_Axe;
 import object.OBJ_Shield_Wood;
@@ -24,6 +26,7 @@ public class Player extends Entity {
     public final int screenX;
     public final int screenY;
     public int standCounter = 0;
+    public int snakeKillCount = 0;
     public boolean attackCanceled = false;
     Random random = new Random();
 
@@ -93,6 +96,7 @@ public class Player extends Entity {
         defense = getDefense(); // total defense 
 
         killCount = 0;
+        snakeKillCount = 0;
 
         getImage();
         getAttackImage();
@@ -284,7 +288,6 @@ public class Player extends Entity {
     public void update() {
         // SAFETY CHECK: Ensure projectiles is not null
         if (projectiles == null) {
-            System.out.println("WARNING: projectiles was null, reinitializing...");
             if (currentRange != null) {
                 if (currentRange.type == type_wand) {
                     projectiles = new OBJ_ice(gp);
@@ -489,17 +492,17 @@ public class Player extends Entity {
             solidArea.height = attackArea.height;
             
             // check monster collision with updated worldx, worldy, and solidarea
-            int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
+            int monsterIndex = gp.cChecker.checkEntityOverlap(this, gp.monster);
             if (monsterIndex != 999) {
                 damageMonster(monsterIndex, this, attack, knockBackPower);
             }
     
-            int iTileIndex = gp.cChecker.checkEntity(this, gp.iTile);
+            int iTileIndex = gp.cChecker.checkEntityOverlap(this, gp.iTile);
             if (iTileIndex != 999) {
                 damageInteractiveTile(iTileIndex);
             }
     
-            int projectileIndex = gp.cChecker.checkEntity(this, gp.projectile);
+            int projectileIndex = gp.cChecker.checkEntityOverlap(this, gp.projectile);
             if (projectileIndex != 999) {
                 damageProjectile(projectileIndex);
             }
@@ -645,11 +648,7 @@ public class Player extends Entity {
             // Check if player is NOT invincible AND monster is NOT dying
             if (invincible == false && monster.dying == false) {
                 
-                // Calculate base damage
-                int damage = monster.attack - defense;
-                if(damage < 1) {
-                    damage = 1;
-                }
+                int damage = calculateDamageAfterDefense(monster.attack, defense);
                 
                 // CHECK GUARD HERE!
                 if (guarding == true) {
@@ -722,38 +721,45 @@ public class Player extends Entity {
 
     public void damageMonster(int i, Entity attacker, int attack, int knockBackPower) {
         if (i != 999) {
-            if (gp.monster[gp.currentMap][i].invincible == false) {
+            Entity target = gp.monster[gp.currentMap][i];
+            if (target.invincible == false) {
                 gp.playSE(5);
     
-                // Get knockBackPower from the current weapon
-                knockBackPower = 0;
-                if (currentweapon != null) {
-                    knockBackPower = currentweapon.knockBackPower;
-                }
-    
-                // Apply knockback if power > 0
-                if (knockBackPower > 0) {
-                    setKnockBack(gp.monster[gp.currentMap][i],attacker, knockBackPower);
+                boolean iceHit = attacker instanceof OBJ_ice;
+                if (!iceHit) {
+                    knockBackPower = currentweapon != null ? currentweapon.knockBackPower : 0;
+                    if (target instanceof MON_anubis) {
+                        knockBackPower = Math.max(1, knockBackPower / 2);
+                    }
+                    if (knockBackPower > 0) {
+                        setKnockBack(target, attacker, knockBackPower);
+                    }
                 }
             
-                int damage = attack - gp.monster[gp.currentMap][i].defense;
-                if(damage < 0) {
-                    damage = 1; // Minimum 1 damage
+                int damage = calculateDamageAfterDefense(
+                        attack, target.defense);
+                target.life -= damage;
+                if (iceHit) {
+                    target.freeze();
+                    gp.ui.showMessage(damage + " damage! Monster frozen for 1.5 seconds.");
+                } else {
+                    gp.ui.showMessage(damage + " damage!");
                 }
-                gp.monster[gp.currentMap][i].life -= damage;
-                gp.ui.showMessage(damage + " damage!");
-                gp.monster[gp.currentMap][i].invincible = true;
-                gp.monster[gp.currentMap][i].invincibleCounter = 0;
-                gp.monster[gp.currentMap][i].hpBarOn = true;
-                gp.monster[gp.currentMap][i].hpBarCounter = 0;
-                gp.monster[gp.currentMap][i].damageReaction();
-    
-                if (gp.monster[gp.currentMap][i].life <= 0) {
-                    gp.monster[gp.currentMap][i].dying = true;
-                    gp.ui.showMessage("Killed the " + gp.monster[gp.currentMap][i].name + "!");
-                    gp.ui.showMessage("exp + " + gp.monster[gp.currentMap][i].exp);
-                    exp += gp.monster[gp.currentMap][i].exp;
+                target.invincible = true;
+                target.invincibleCounter = 0;
+                target.hpBarOn = true;
+                target.hpBarCounter = 0;
+                target.damageReaction();
+
+                if (target.life <= 0) {
+                    target.dying = true;
+                    gp.ui.showMessage("Killed the " + target.name + "!");
+                    gp.ui.showMessage("exp + " + target.exp);
+                    exp += target.exp;
                     killCount++;
+                    if (target instanceof MON_Snake) {
+                        snakeKillCount++;
+                    }
                     checkLevelUp();
                 }
             }

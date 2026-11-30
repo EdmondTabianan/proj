@@ -59,25 +59,10 @@ public class MON_Snake extends Entity {
         left2 = setup("/monster/snik_left_2", gp.TileSize, gp.TileSize);
         right1 = setup("/monster/snik_righ_1", gp.TileSize, gp.TileSize);
         right2 = setup("/monster/snik_righ_2", gp.TileSize, gp.TileSize);
-        slowEffectImage = setup("/effects/slow_effect", gp.TileSize, gp.TileSize);
     }
 
     public void setAction() {
-    
-        if (onPath == true) {
-
-            //check if stop chasing
-            checkStopChasingOrNot(gp.player, 15, 100);
-        
-            // search direction to go
-            searchPath(getGoalCol(gp.player), getGoalRow(gp.player));
-        }
-        else {
-            //check if start chasing 
-            checkStartChasingOrNot(gp.player, 5, 100);
-    
-            getRandomDirection();
-        }
+        updatePathfinding(gp.player, 5, 15);
     }   
     
     public void damageReaction() {
@@ -89,35 +74,6 @@ public class MON_Snake extends Entity {
             case "down":  Direction = "up";    break;
             case "left":  Direction = "right"; break;
             case "right": Direction = "left";  break;
-        }
-    }
-    
-    /**
-     * Override the dying behavior to track snake kills for quests
-     */
-    @Override
-    public void update() {
-        super.update();
-        
-        // Check if this snake just died
-        if (dying && alive == false) {
-            handleDeath();
-        }
-    }
-    
-    /**
-     * Handle death - track kills for quests
-     */
-    private void handleDeath() {
-        // Only count kills on map 6 (passage map) when quest progress is 2
-        if (gp.currentMap == 6 && gp.questProgress == 2) {
-            // Increment player's kill count
-            if (gp.player != null) {
-                gp.player.killCount++;
-                                
-                // If this was the 3rd snake, quest progress will update when talking to Beverly
-                // Beverly's dialogue will check and update questProgress when all snakes are dead
-            }
         }
     }
     

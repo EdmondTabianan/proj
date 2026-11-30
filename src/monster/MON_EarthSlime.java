@@ -55,28 +55,14 @@ public class MON_EarthSlime extends Entity {
         left2 = setup("/monster/greenslime_down_2", gp.TileSize, gp.TileSize);
         right1 = setup("/monster/greenslime_down_1", gp.TileSize, gp.TileSize);
         right2 = setup("/monster/greenslime_down_2", gp.TileSize, gp.TileSize);
-        slowEffectImage = setup("/effects/slow_effect", gp.TileSize, gp.TileSize);
     }
 
     public void setAction() {
-    
-        if (onPath == true) {
+        updatePathfinding(gp.player, 5, 15);
 
-            //check if stop chasing
-            checkStopChasingOrNot(gp.player, 15, 100);
-        
-            // search direction to go
-            searchPath(getGoalCol(gp.player), getGoalRow(gp.player));
-            
-           checkShootOrNot(200, 30);
-        }
-        else {
-            //check if start chasing 
-            checkStartChasingOrNot(gp.player, 5, 100);
-    
-            getRandomDirection();
-            
-            // Also increment cooldown when not on path
+        if (onPath) {
+            checkShootOrNot(200, 30);
+        } else {
             if (shotAvailableCounter < 90) {
                 shotAvailableCounter++;
             }

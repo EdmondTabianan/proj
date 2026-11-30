@@ -57,7 +57,6 @@ public class Sound {
                 } catch (IllegalArgumentException e2) {
                     // No volume control available on this system
                     volumeControlAvailable = false;
-                    System.out.println("Volume control not available on this system");
                 }
             }
             

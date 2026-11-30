@@ -60,7 +60,6 @@ public class AssetSetter {
             {0, 28, 15, OBJ_Doors.class, false},
             {0, 12, 17, OBJ_bow_normal.class, true},
             {1, 24, 43, OBJ_boat.class, true},
-            {1, 10, 8, OBJ_Key.class, true},
 
             // shop
             {3, 28, 24, OBJ_display_bow.class, false},
@@ -246,6 +245,18 @@ public class AssetSetter {
                 }
             }
         }
+
+        if (currentMap == 1 && gp.questProgress >= 4 && gp.player != null && gp.player.hasKey < 2) {
+            for (int i = 0; i < gp.obj[currentMap].length; i++) {
+                if (gp.obj[currentMap][i] == null) {
+                    gp.obj[currentMap][i] = new OBJ_Key(gp);
+                    gp.obj[currentMap][i].worldX = gp.TileSize * 10;
+                    gp.obj[currentMap][i].worldY = gp.TileSize * 8;
+                    gp.obj[currentMap][i].isPickup = true;
+                    break;
+                }
+            }
+        }
     }
 
     public void markItemAsPickedUp(int map, int index) {
@@ -322,7 +333,7 @@ public class AssetSetter {
         }
         else if (currentMap == 6) {
             // Map 6 - Add passage snakes if needed
-            if (gp.questProgress >= 2) {
+            if (gp.questProgress >= 3) {
                 addQuestMonsters(currentMap, index, new int[][]{
                     {12, 15}, {25, 15}, {12, 7}
                 }, MON_Snake.class);

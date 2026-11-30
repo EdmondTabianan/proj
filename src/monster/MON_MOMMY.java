@@ -45,20 +45,20 @@ public class MON_MOMMY extends Entity {
         exp = 3 + playerLevel;
 
         // Solid area for collision
-        solidArea.x = 8;
-        solidArea.y = 12;
-        solidArea.width = 32;
-        solidArea.height = 24;
+        solidArea.x = 6;
+        solidArea.y = 6;
+        solidArea.width = gp.TileSize - 12;
+        solidArea.height = gp.TileSize - 12;
         solidAreaDefaultX = solidArea.x;
         solidAreaDefaultY = solidArea.y;
 
         // Attack area for hit detection
-        attackArea.width = 40;
-        attackArea.height = 40;
+        attackArea.width = gp.TileSize;
+        attackArea.height = gp.TileSize;
         
         // Motion durations
-        motion1_duration = 45;
-        motion2_duration = 60;
+        motion1_duration = 20;
+        motion2_duration = 45;
 
         getImage();
         getAttackImage();
@@ -77,9 +77,7 @@ public class MON_MOMMY extends Entity {
             left2 = setup("/monster/mummy_left_2", gp.TileSize, gp.TileSize);
             right1 = setup("/monster/mummy_right_1", gp.TileSize, gp.TileSize);
             right2 = setup("/monster/mummy_right_2", gp.TileSize, gp.TileSize);
-            slowEffectImage = setup("/effects/slow_effect", gp.TileSize, gp.TileSize);
         } catch (Exception e) {
-            System.err.println("Error loading mummy images: " + e.getMessage());
         }
     }
 
@@ -88,8 +86,8 @@ public class MON_MOMMY extends Entity {
             // Up/Down attacks: width normal (TileSize), height double (TileSize * 2)
             attackUp1 = setup("/monster/mummy_hit_top", gp.TileSize, gp.TileSize * 2);
             attackUp2 = setup("/monster/mummy_hit_top_2", gp.TileSize, gp.TileSize * 2);
-            attackDown1 = setup("/monster/mummy_amba_down", gp.TileSize, gp.TileSize * 2);
-            attackDown2 = setup("/monster/mummy_hit_down", gp.TileSize, gp.TileSize * 2);
+            attackDown1 = setup("/monster/mummy_hit_down", gp.TileSize, gp.TileSize * 2);
+            attackDown2 = setup("/monster/mummy_amba_down", gp.TileSize, gp.TileSize * 2);
             
             // Left/Right attacks: width double (TileSize * 2), height normal (TileSize)
             attackLeft1 = setup("/monster/mummy_amba_left", gp.TileSize * 2, gp.TileSize);
@@ -97,7 +95,6 @@ public class MON_MOMMY extends Entity {
             attackRight1 = setup("/monster/mummy_amba_right", gp.TileSize * 2, gp.TileSize);
             attackRight2 = setup("/monster/mummy_hit_right", gp.TileSize * 2, gp.TileSize);
         } catch (Exception e) {
-            System.err.println("Error loading mummy attack images: " + e.getMessage());
         }
     }
 
@@ -128,21 +125,12 @@ public class MON_MOMMY extends Entity {
 
     public void setAction() {
         if (gp.player == null) return;
-    
-        // ===== CHASE PLAYER =====
-        if (gettileDistance(gp.player) < 10) {
-            moveTowardPlayer(60);
-        }
+
+        updatePathfinding(gp.player, 5, 15);
 
         if (attacking == false) {
-            checkAttackOrNot(40, gp.TileSize*10, gp.TileSize*5);
+            checkAttackOrNot(40, gp.TileSize * 2, gp.TileSize);
         }
-
-        // ===== RANDOM MOVEMENT =====
-        getRandomDirection();
-
-        // Check if should start chasing using parent method
-        checkStartChasingOrNot(gp.player, 5, 100);
     }
 
     public void damageReaction() {

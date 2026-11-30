@@ -155,15 +155,14 @@ public class LoadingManager {
                 
                 // Switch to play state on EDT
                 javax.swing.SwingUtilities.invokeLater(() -> {
-                    // Start music
-                    gp.playMusic(0);
-                    
                     // Change game state
                     gp.gameState = gp.playState;
                     
                     // Reset loading flags
                     isLoading = false;
                     gameStarted = false;
+
+                    gp.playMusic(0);
                     
                     gp.repaint(); // Force a repaint
                 });

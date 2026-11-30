@@ -6,8 +6,9 @@ import object.OBJ_Key;
 public class NPC_Ding extends Entity {
 
     // REMOVED: private int questState = 0; - Now inherited from Entity!
-    private int requiredTotalKills = 6; // Need to kill 6 total monsters (slimes + snakes)
+    private int requiredTotalKills = 12;
     private boolean keySpawned = false;
+    private boolean questStartPending = false;
     
     // NOTE: Using inherited variables:
     // this.questState - 0=inactive, 1=quest active, 2=quest complete, 3=post-quest
@@ -23,8 +24,19 @@ public class NPC_Ding extends Entity {
         speed = 1;
         
         // Initialize inherited quest variables
-        this.questState = 0;      // Start inactive
-        this.questStatus = 0;      // No marker initially (only appears at progress 3)
+        if (gp.questProgress >= 5) {
+            this.questState = 3;
+            this.questStatus = 0;
+        } else if (gp.questProgress >= 4) {
+            this.questState = 2;
+            this.questStatus = gp.player != null && gp.player.hasKey >= 2 ? 0 : 1;
+        } else if (gp.dingTrialStarted) {
+            this.questState = 1;
+            this.questStatus = 1;
+        } else {
+            this.questState = 0;
+            this.questStatus = 0;
+        }
         this.questProgress = 0;    // Reserved for future use
         
         solidArea.x = 8;
@@ -52,14 +64,15 @@ public class NPC_Ding extends Entity {
     public void prepareDialoguePages() {
         // Ding should only be available after snake quest (progress >= 3)
         
-        // Check if quest is ready to complete (killCount >= 6)
-        if (gp.questProgress == 3 && gp.player != null && gp.player.killCount >= requiredTotalKills) {
+        // Check if quest is ready to complete
+        if (this.questState != 0 && gp.questProgress == 3 && gp.player != null &&
+                gp.player.killCount >= requiredTotalKills) {
             // Quest complete - reward dialogue
             dialoguePages = new String[] {
                 "Incredible! You've defeated all " + requiredTotalKills + " monsters!",
                 "You have proven yourself a true hero!",
-                "I've hidden a special key for you.",
-                "It's somewhere to the northwest of this ruined place.",
+                "I've hidden the PYRAMID KEY for you.",
+                "It's northwest of these ruins.",
                 "Go find it and unlock your destiny!",
                 "The ancient door awaits!"
             };
@@ -87,11 +100,10 @@ public class NPC_Ding extends Entity {
                     "I am Ding, the final challenge.",
                     "You've proven yourself against slimes and snakes.",
                     "Now I have a final test for you.",
-                    "Defeat 6 monsters in total to prove your worth.",
-                    "You've already killed " + getPlayerKills() + ". Keep going!"
+                    "Defeat 12 monsters in total to prove your worth.",
+                    "Only monsters defeated after this conversation will count."
                 };
-                this.questState = 1;      // Quest active
-                this.questStatus = 1;      // Show marker
+                questStartPending = true;
             }
             else if (this.questState == 1) {
                 int totalKills = getPlayerKills();
@@ -123,14 +135,23 @@ public class NPC_Ding extends Entity {
             }
         }
         else if (gp.questProgress == 4) {
-            // Between snake quest complete and final key find
-            dialoguePages = new String[] {
-                "Have you found the key yet?",
-                "It's hidden northwest of here.",
-                "Search carefully - it will unlock your destiny!"
-            };
-            this.questState = 2;
-            this.questStatus = 1;      // Keep marker until key found
+            if (gp.player != null && gp.player.hasKey >= 2) {
+                dialoguePages = new String[] {
+                    "You found the Pyramid Key!",
+                    "The sailor can take you to the ancient pyramid.",
+                    "Your final challenge awaits!"
+                };
+                this.questState = 3;
+                this.questStatus = 0;
+            } else {
+                dialoguePages = new String[] {
+                    "The Pyramid Key is hidden northwest of here.",
+                    "Find it, then return to the sailor.",
+                    "The ancient pyramid awaits!"
+                };
+                this.questState = 2;
+                this.questStatus = 1;
+            }
         }
         else if (gp.questProgress >= 5) {
             // Final state - game complete
@@ -171,61 +192,50 @@ public class NPC_Ding extends Entity {
     public void afterDialogue() {
         // Update GLOBAL quest progress AFTER dialogue finishes
         
-        // Case 1: First meeting with Ding (progress stays 3, but questState updates)
-        if (gp.questProgress == 3 && this.questState == 0) {
-            // First meeting happened, state updated in prepareDialoguePages
-            System.out.println(" DING: First meeting - final quest active");
+        if (questStartPending && gp.questProgress == 3) {
+            if (gp.player != null) {
+                gp.player.killCount = 0;
+                gp.player.snakeKillCount = 0;
+            }
+            questState = 1;
+            questStatus = 1;
+            gp.dingTrialStarted = true;
+            questStartPending = false;
+            gp.ui.showMessage("Ding's final trial has begun: defeat 12 monsters!");
         }
         
-        // Case 2: Quest completed (killCount >= 6) - spawn key and advance progress
-        if (gp.questProgress == 3 && gp.player != null && gp.player.killCount >= requiredTotalKills) {
-            if (!keySpawned) {
-                spawnKey(10, 8); // Spawn key at map 1, col=10, row=8
-                keySpawned = true;
+        // The pyramid key is gated behind Beverly's Snake Key so the keys are collected in order.
+        if (gp.questProgress == 3 && this.questState == 2 && gp.player != null &&
+                gp.player.killCount >= requiredTotalKills && gp.player.hasKey >= 1 && !keySpawned) {
+            if (spawnKey(10, 8)) {
                 gp.playSE(1); // Play reward sound
                 gp.ui.showMessage("Ding has hidden a key northwest of here!");
-                System.out.println(" DING: Key spawned at map 1, (10,8)");
+                gp.questProgress = 4;
             }
-            
-            // Don't advance progress yet - player needs to FIND the key
-            // Progress will advance to 5 when key is picked up
         }
         
-        // Case 3: Key picked up - advance to final progress (4 → 5)
-        if (gp.questProgress == 3 && keySpawned && gp.player != null && gp.player.hasKey >= 1) {
-            gp.questProgress = 5; // Jump to final (skip 4 if needed)
-            System.out.println(" QUEST PROGRESS: 3 → 5 (All quests complete!)");
+        // Advance only after the Pyramid Key is picked up.
+        if (gp.questProgress == 4 && gp.player != null && gp.player.hasKey >= 2) {
+            gp.questProgress = 5;
             gp.ui.showMessage("ALL QUESTS COMPLETE! You are a legend!");
         }
         
-        // Alternative path if you want a progress 4 state:
-        if (gp.questProgress == 3 && keySpawned && gp.player != null && gp.player.hasKey == 0) {
-            // Key spawned but not picked up yet - move to progress 4
-            gp.questProgress = 4;
-            System.out.println(" QUEST PROGRESS: 3 → 4 (Key spawned, waiting for pickup)");
-        }
-        else if (gp.questProgress == 4 && gp.player != null && gp.player.hasKey >= 1) {
-            // Key picked up during progress 4 - move to 5
-            gp.questProgress = 5;
-            System.out.println(" QUEST PROGRESS: 4 → 5 (All quests complete!)");
-        }
-        
         // Update quest marker status
-        if (gp.questProgress == 3 && this.questState == 1) {
+        if (gp.questProgress == 3 && (this.questState == 1 ||
+                (this.questState == 2 && (gp.player == null || gp.player.hasKey < 1 || !keySpawned)))) {
             this.questStatus = 1; // Show marker when quest is active
-        } else if (gp.questProgress == 4 && !keySpawned) {
+        } else if (gp.questProgress == 4 && gp.player != null && gp.player.hasKey < 2) {
             this.questStatus = 1; // Show marker when waiting for key spawn
         } else {
             this.questStatus = 0; // Hide marker otherwise
         }
     }
     
-    public void spawnKey(int col, int row) {
-        if (keySpawned) return; // Prevent double spawning
+    private boolean spawnKey(int col, int row) {
+        if (keySpawned) return true;
         
         int currentMap = gp.currentMap;
-        
-        
+
         // For now, spawn on current map
         for (int i = 0; i < gp.obj[currentMap].length; i++) {
             if (gp.obj[currentMap][i] == null) {
@@ -233,9 +243,11 @@ public class NPC_Ding extends Entity {
                 gp.obj[currentMap][i].worldX = gp.TileSize * col;
                 gp.obj[currentMap][i].worldY = gp.TileSize * row;
                 keySpawned = true;
-                break;
+                return true;
             }
         }
+        gp.ui.showMessage("There is no room for Ding's key to appear.");
+        return false;
     }
     
     @Override

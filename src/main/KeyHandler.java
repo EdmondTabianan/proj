@@ -6,7 +6,7 @@ import java.io.File;
 import java.util.ArrayList;
 
 import data.SaveLoad;
-import entity.NPC_vhong; // Add this import
+import entity.Entity;
 
 public class KeyHandler implements KeyListener {
 
@@ -254,6 +254,7 @@ public class KeyHandler implements KeyListener {
             if (gp.player == null) {
                 // CRITICAL: Pass 'this' (KeyHandler) to the player constructor
                 gp.player = new entity.Player(gp, this, 0);
+                gp.player.setDefaultValues();
                 
                 // Initialize equipment
                 gp.player.currentweapon = new object.OBJ_Sword_Normal(gp);
@@ -319,6 +320,10 @@ public class KeyHandler implements KeyListener {
             gp.aSetter.setNPC(gp.currentMap);
             gp.aSetter.setMonster(gp.currentMap);
             gp.aSetter.setInteractiveTile(gp.currentMap);
+
+            if (!saveLoad.ensurePlayerPositionIsFree()) {
+                gp.ui.showMessage("Could not find a safe position for the loaded player.");
+            }
             
             // STEP 10: Refresh monster images
             for (int i = 0; i < gp.monster[gp.currentMap].length; i++) {
@@ -438,17 +443,6 @@ public class KeyHandler implements KeyListener {
     
     public void dialogueState(int code) {
         if (code == KeyEvent.VK_ENTER) {
-            
-            // ================= SPECIAL NPC (VHONG) =================
-            if (gp.npc != null && gp.npc[gp.currentMap] != null && 
-                gp.ui.npcIndex >= 0 && gp.ui.npcIndex < gp.npc[gp.currentMap].length &&
-                gp.npc[gp.currentMap][gp.ui.npcIndex] instanceof NPC_vhong) {
-                
-                NPC_vhong npc = (NPC_vhong) gp.npc[gp.currentMap][gp.ui.npcIndex];
-                npc.nextDialogue();
-                return;
-            }
-            
             // ================= CUTSCENE MONSTER DIALOGUE =================
             if (gp.gameState == gp.cutsceneState) {
                 // For cutscene dialogue, just use the normal page handling
@@ -463,7 +457,6 @@ public class KeyHandler implements KeyListener {
                 }
                 
                 // No more pages, advance cutscene
-                System.out.println("All pages done, advancing cutscene");
                 gp.csManager.scenePhase++;
                 return;
             }
@@ -484,6 +477,11 @@ public class KeyHandler implements KeyListener {
             
             // ================= DIALOGUE FINISHED =================
             gp.gameState = gp.playState;
+            Entity dialogueEntity = gp.ui.dialogueEntity;
+            gp.ui.dialogueEntity = null;
+            if (dialogueEntity != null) {
+                dialogueEntity.afterDialogue();
+            }
         }
     }
 

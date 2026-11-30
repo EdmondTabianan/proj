@@ -24,10 +24,6 @@ public class OBJ_ice extends Projectile {
         this.knockBackPower = 0;
         this.value = 2;  // Mana restoration value
     
-        // Slow effect properties
-        this.slowDuration = 180;  // 3 seconds at 60 FPS
-        this.slowAmount = 2;      // Reduce speed by 2
-    
         // --- SHRINK COLLISION BOX ---
         solidArea = new java.awt.Rectangle();
         solidArea.x = 12;           // offset inside sprite

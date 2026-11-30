@@ -341,6 +341,7 @@ public class NPC_sailor extends Entity {
     public void speak() {
         facePlayer();
         gp.ui.npcIndex = getIndex();
+        gp.ui.dialogueEntity = this;
         prepareDialoguePages();
         
         if (dialoguePages != null && dialoguePages.length > 0) {

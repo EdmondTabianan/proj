@@ -9,6 +9,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.awt.image.BufferedImage;
 
 public class TileManager {
     
@@ -35,15 +36,27 @@ public class TileManager {
     
     // ADD THIS MISSING METHOD
     public void setup(int index, String imageName, boolean collision) {
-        try {
-            tile[index] = new Tile();
-            tile[index].image = ImageIO.read(getClass().getResourceAsStream("/tiles/" + imageName + ".png"));
-            tile[index].collision = collision;
-        } catch (IOException e) {
-            e.printStackTrace();
-        } catch (Exception e) {
-            System.err.println("Error loading tile: " + imageName + " at index " + index);
-            e.printStackTrace();
+        tile[index] = new Tile();
+        tile[index].collision = collision;
+
+        String resourcePath = "/tiles/" + imageName + ".png";
+        InputStream is = getClass().getResourceAsStream(resourcePath);
+
+        if (is == null && !imageName.equals("000")) {
+            is = getClass().getResourceAsStream("/tiles/000.png");
+        }
+
+        if (is != null) {
+            try (InputStream imageStream = is) {
+                tile[index].image = ImageIO.read(imageStream);
+            } catch (IOException e) {
+                tile[index].image = null;
+            }
+        }
+
+        if (tile[index].image == null) {
+            tile[index].image = new BufferedImage(
+                gp.TileSize, gp.TileSize, BufferedImage.TYPE_INT_ARGB);
         }
     }
     
@@ -317,7 +330,6 @@ public class TileManager {
                     tile[i].image = ImageIO.read(getClass().getResourceAsStream("/tiles/000.png"));
                     tile[i].collision = true;
                 } catch (Exception e) {
-                    System.err.println("Could not create default tile at index " + i);
                 }
             }
             i++;
@@ -328,7 +340,6 @@ public class TileManager {
         try {
             InputStream is = getClass().getResourceAsStream(filePath);
             if (is == null) {
-                System.err.println("Map file not found: " + filePath);
                 return;
             }
             
@@ -353,7 +364,6 @@ public class TileManager {
                     } else {
                         // Use default tile 0 if number is out of bounds
                         mapTileNum[map][col][row] = 0;
-                        System.err.println("Tile number " + num + " out of bounds at map " + map + " col " + col + " row " + row);
                     }
                     col++;
                 }
@@ -370,59 +380,42 @@ public class TileManager {
     }
     
     public void draw(Graphics2D g2) {
-        int worldCol = 0;
-        int worldRow = 0;
-        
-        // FIX: Check if player exists before drawing
         if (gp.player == null) {
-            return; // Don't draw tiles if player doesn't exist
+            return;
         }
-        
-        while (worldCol < gp.maxWorldCol && worldRow < gp.maxWorldRow) {
-            
-            // FIX: Add bounds checking for mapTileNum access
-            int tileNum = 0; // Default tile
-            if (mapTileNum[gp.currentMap] != null && 
-                mapTileNum[gp.currentMap][worldCol] != null && 
-                worldRow < mapTileNum[gp.currentMap][worldCol].length) {
-                tileNum = mapTileNum[gp.currentMap][worldCol][worldRow];
-            }
-            
-            // FIX: Ensure tileNum is within bounds of tile array
-            if (tileNum < 0 || tileNum >= tile.length) {
-                tileNum = 0; // Use default tile if out of bounds
-            }
-            
-            // FIX: Check if tile[tileNum] exists
-            if (tile[tileNum] == null || tile[tileNum].image == null) {
-                // Skip drawing this tile if image is missing
-                worldCol++;
-                if (worldCol == gp.maxWorldCol) {
-                    worldCol = 0;
-                    worldRow++;
-                }
+        int map = gp.currentMap;
+        if (map < 0 || map >= mapTileNum.length || mapTileNum[map] == null) {
+            return;
+        }
+
+        int firstCol = Math.max(0,
+                Math.floorDiv(gp.player.worldX - gp.player.screenX, gp.TileSize) - 1);
+        int lastCol = Math.min(mapTileNum[map].length - 1,
+                Math.min(gp.maxWorldCol - 1,
+                        Math.floorDiv(gp.player.worldX + gp.player.screenX, gp.TileSize) + 1));
+        int firstRow = Math.max(0,
+                Math.floorDiv(gp.player.worldY - gp.player.screenY, gp.TileSize) - 1);
+        int lastRow = Math.min(gp.maxWorldRow - 1,
+                Math.floorDiv(gp.player.worldY + gp.player.screenY, gp.TileSize) + 1);
+
+        for (int col = firstCol; col <= lastCol; col++) {
+            if (mapTileNum[map][col] == null) {
                 continue;
             }
-            
-            int worldX = worldCol * gp.TileSize;
-            int worldY = worldRow * gp.TileSize;
-            int screenX = worldX - gp.player.worldX + gp.player.screenX;
-            int screenY = worldY - gp.player.worldY + gp.player.screenY;
-            
-            // Only draw if tile is on screen
-            if (worldX + gp.TileSize > gp.player.worldX - gp.player.screenX &&
-                worldX - gp.TileSize < gp.player.worldX + gp.player.screenX &&
-                worldY + gp.TileSize > gp.player.worldY - gp.player.screenY &&
-                worldY - gp.TileSize < gp.player.worldY + gp.player.screenY) {
-                
+            for (int row = firstRow; row <= lastRow && row < mapTileNum[map][col].length; row++) {
+                int tileNum = mapTileNum[map][col][row];
+                if (tileNum < 0 || tileNum >= tile.length) {
+                    tileNum = 0;
+                }
+                if (tile[tileNum] == null || tile[tileNum].image == null) {
+                    continue;
+                }
+
+                int worldX = col * gp.TileSize;
+                int worldY = row * gp.TileSize;
+                int screenX = worldX - gp.player.worldX + gp.player.screenX;
+                int screenY = worldY - gp.player.worldY + gp.player.screenY;
                 g2.drawImage(tile[tileNum].image, screenX, screenY, gp.TileSize, gp.TileSize, null);
-            }
-            
-            worldCol++;
-            
-            if (worldCol == gp.maxWorldCol) {
-                worldCol = 0;
-                worldRow++;
             }
         }
         

@@ -1,213 +1,232 @@
 package main;
 
+import java.awt.Rectangle;
+
 import entity.Entity;
 
 public class CollisionChecker {
-    
+
+    private static final int NO_COLLISION = 999;
+
     GamePanel gp;
-    
+
     public CollisionChecker(GamePanel gp) {
         this.gp = gp;
     }
-    
+
     public void checkTile(Entity entity) {
-        int entityLeftWorldX = entity.worldX + entity.solidArea.x;
-        int entityRightWorldX = entity.worldX + entity.solidArea.x + entity.solidArea.width;
-        int entityTopWorldY = entity.worldY + entity.solidArea.y;
-        int entityBottomWorldY = entity.worldY + entity.solidArea.y + entity.solidArea.height;
-        
-        int entityLeftCol = entityLeftWorldX / gp.TileSize;
-        int entityRightCol = entityRightWorldX / gp.TileSize;
-        int entityTopRow = entityTopWorldY / gp.TileSize;
-        int entityBottomRow = entityBottomWorldY / gp.TileSize;
-        
-        int tileNum1, tileNum2;
-        
-        switch(entity.Direction) {
-            case "up":
-                entityTopRow = (entityTopWorldY - entity.speed) / gp.TileSize;
-                tileNum1 = gp.tileM.mapTileNum[gp.currentMap][entityLeftCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[gp.currentMap][entityRightCol][entityTopRow];
-                if(gp.tileM.tile[tileNum1].collision || gp.tileM.tile[tileNum2].collision) {
+        Rectangle probe = getMovementProbe(entity);
+        if (probe.isEmpty()) {
+            return;
+        }
+
+        int map = gp.currentMap;
+        if (map < 0 || map >= gp.tileM.mapTileNum.length) {
+            entity.collisionOn = true;
+            return;
+        }
+
+        int[][] mapTiles = gp.tileM.mapTileNum[map];
+        int worldWidth = mapTiles.length * gp.TileSize;
+        int worldHeight = mapTiles[0].length * gp.TileSize;
+        if (probe.x < 0 || probe.y < 0 ||
+                probe.x + probe.width > worldWidth ||
+                probe.y + probe.height > worldHeight) {
+            entity.collisionOn = true;
+            return;
+        }
+
+        int leftCol = probe.x / gp.TileSize;
+        int rightCol = (probe.x + probe.width - 1) / gp.TileSize;
+        int topRow = probe.y / gp.TileSize;
+        int bottomRow = (probe.y + probe.height - 1) / gp.TileSize;
+
+        for (int col = leftCol; col <= rightCol; col++) {
+            for (int row = topRow; row <= bottomRow; row++) {
+                int tileIndex = mapTiles[col][row];
+                if (tileIndex < 0 || tileIndex >= gp.tileM.tile.length ||
+                        gp.tileM.tile[tileIndex] == null ||
+                        gp.tileM.tile[tileIndex].collision) {
                     entity.collisionOn = true;
+                    return;
                 }
-                break;
-            case "down":
-                entityBottomRow = (entityBottomWorldY + entity.speed) / gp.TileSize;
-                tileNum1 = gp.tileM.mapTileNum[gp.currentMap][entityLeftCol][entityBottomRow];
-                tileNum2 = gp.tileM.mapTileNum[gp.currentMap][entityRightCol][entityBottomRow];
-                if(gp.tileM.tile[tileNum1].collision || gp.tileM.tile[tileNum2].collision) {
-                    entity.collisionOn = true;
-                }
-                break;
-            case "left":
-                entityLeftCol = (entityLeftWorldX - entity.speed) / gp.TileSize;
-                tileNum1 = gp.tileM.mapTileNum[gp.currentMap][entityLeftCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[gp.currentMap][entityLeftCol][entityBottomRow];
-                if(gp.tileM.tile[tileNum1].collision || gp.tileM.tile[tileNum2].collision) {
-                    entity.collisionOn = true;
-                }
-                break;
-            case "right":
-                entityRightCol = (entityRightWorldX + entity.speed) / gp.TileSize;
-                tileNum1 = gp.tileM.mapTileNum[gp.currentMap][entityRightCol][entityTopRow];
-                tileNum2 = gp.tileM.mapTileNum[gp.currentMap][entityRightCol][entityBottomRow];
-                if(gp.tileM.tile[tileNum1].collision || gp.tileM.tile[tileNum2].collision) {
-                    entity.collisionOn = true;
-                }
-                break;
+            }
         }
     }
-    
+
+    public boolean canOccupyPosition(Entity entity, int worldX, int worldY) {
+        int map = gp.currentMap;
+        if (map < 0 || map >= gp.tileM.mapTileNum.length ||
+                gp.tileM.mapTileNum[map] == null || gp.tileM.mapTileNum[map].length == 0) {
+            return false;
+        }
+
+        Rectangle bounds = new Rectangle(
+                worldX + entity.solidArea.x,
+                worldY + entity.solidArea.y,
+                entity.solidArea.width,
+                entity.solidArea.height);
+        int[][] mapTiles = gp.tileM.mapTileNum[map];
+        int worldWidth = mapTiles.length * gp.TileSize;
+        int worldHeight = mapTiles[0].length * gp.TileSize;
+        if (bounds.x < 0 || bounds.y < 0 ||
+                bounds.x + bounds.width > worldWidth ||
+                bounds.y + bounds.height > worldHeight) {
+            return false;
+        }
+
+        int leftCol = bounds.x / gp.TileSize;
+        int rightCol = (bounds.x + bounds.width - 1) / gp.TileSize;
+        int topRow = bounds.y / gp.TileSize;
+        int bottomRow = (bounds.y + bounds.height - 1) / gp.TileSize;
+        for (int col = leftCol; col <= rightCol; col++) {
+            for (int row = topRow; row <= bottomRow; row++) {
+                int tileIndex = mapTiles[col][row];
+                if (tileIndex < 0 || tileIndex >= gp.tileM.tile.length ||
+                        gp.tileM.tile[tileIndex] == null ||
+                        gp.tileM.tile[tileIndex].collision) {
+                    return false;
+                }
+            }
+        }
+
+        if (collidesWithObject(bounds, gp.obj[map]) ||
+                collidesWithEntity(bounds, gp.npc[map], entity) ||
+                collidesWithEntity(bounds, gp.monster[map], entity) ||
+                collidesWithEntity(bounds, gp.iTile[map], entity)) {
+            return false;
+        }
+        return true;
+    }
+
     public int checkObject(Entity entity, boolean player) {
-        int index = 999;
-        
-        for(int i = 0; i < gp.obj[1].length; i++) {
-            if(gp.obj[gp.currentMap][i] != null) {
-                // Get entity's solid area position
-                int entityLeftWorldX = entity.worldX + entity.solidArea.x;
-                int entityRightWorldX = entity.worldX + entity.solidArea.x + entity.solidArea.width;
-                int entityTopWorldY = entity.worldY + entity.solidArea.y;
-                int entityBottomWorldY = entity.worldY + entity.solidArea.y + entity.solidArea.height;
-                
-                // Get object's solid area position
-                int objLeftWorldX = gp.obj[gp.currentMap][i].worldX + gp.obj[gp.currentMap][i].solidArea.x;
-                int objRightWorldX = gp.obj[gp.currentMap][i].worldX + gp.obj[gp.currentMap][i].solidArea.x + gp.obj[gp.currentMap][i].solidArea.width;
-                int objTopWorldY = gp.obj[gp.currentMap][i].worldY + gp.obj[gp.currentMap][i].solidArea.y;
-                int objBottomWorldY = gp.obj[gp.currentMap][i].worldY + gp.obj[gp.currentMap][i].solidArea.y + gp.obj[gp.currentMap][i].solidArea.height;
-                
-                switch(entity.Direction) {
-                    case "up":
-                        entityBottomWorldY = entityTopWorldY;
-                        entityTopWorldY = entityTopWorldY - entity.speed;
-                        break;
-                    case "down":
-                        entityTopWorldY = entityBottomWorldY;
-                        entityBottomWorldY = entityBottomWorldY + entity.speed;
-                        break;
-                    case "left":
-                        entityRightWorldX = entityLeftWorldX;
-                        entityLeftWorldX = entityLeftWorldX - entity.speed;
-                        break;
-                    case "right":
-                        entityLeftWorldX = entityRightWorldX;
-                        entityRightWorldX = entityRightWorldX + entity.speed;
-                        break;
-                }
-                
-                // Check collision between entity and object
-                if(entityRightWorldX > objLeftWorldX && 
-                   entityLeftWorldX < objRightWorldX && 
-                   entityBottomWorldY > objTopWorldY && 
-                   entityTopWorldY < objBottomWorldY) {
-                    
-                    if(gp.obj[gp.currentMap][i].collision == true) {
-                        entity.collisionOn = true;
-                    }
-                    if(player == true) {
-                        index = i;
-                    }
-                }
+        int map = gp.currentMap;
+        if (map < 0 || map >= gp.obj.length || gp.obj[map] == null) {
+            return NO_COLLISION;
+        }
+
+        Rectangle probe = getMovementProbe(entity);
+        if (probe.isEmpty()) {
+            return NO_COLLISION;
+        }
+
+        int index = NO_COLLISION;
+        for (int i = 0; i < gp.obj[map].length; i++) {
+            Entity object = gp.obj[map][i];
+            if (object == null || !probe.intersects(getBounds(object))) {
+                continue;
+            }
+
+            if (object.collision) {
+                entity.collisionOn = true;
+            }
+            if (player) {
+                index = i;
+                break;
             }
         }
         return index;
     }
-    
-    public int checkEntity(Entity entity, Entity[][] target) {
-        int index = 999;
-        
-        for(int i = 0; i < target[1].length; i++) {
-            if(target[gp.currentMap][i] != null) {
-                // Get entity's solid area position
-                int entityLeftWorldX = entity.worldX + entity.solidArea.x;
-                int entityRightWorldX = entity.worldX + entity.solidArea.x + entity.solidArea.width;
-                int entityTopWorldY = entity.worldY + entity.solidArea.y;
-                int entityBottomWorldY = entity.worldY + entity.solidArea.y + entity.solidArea.height;
-                
-                // Get target's solid area position
-                int targetLeftWorldX = target[gp.currentMap][i].worldX + target[gp.currentMap][i].solidArea.x;
-                int targetRightWorldX = target[gp.currentMap][i].worldX + target[gp.currentMap][i].solidArea.x + target[gp.currentMap][i].solidArea.width;
-                int targetTopWorldY = target[gp.currentMap][i].worldY + target[gp.currentMap][i].solidArea.y;
-                int targetBottomWorldY = target[gp.currentMap][i].worldY + target[gp.currentMap][i].solidArea.y + target[gp.currentMap][i].solidArea.height;
-                
-                switch(entity.Direction) {
-                    case "up":
-                        entityBottomWorldY = entityTopWorldY;
-                        entityTopWorldY = entityTopWorldY - entity.speed;
-                        break;
-                    case "down":
-                        entityTopWorldY = entityBottomWorldY;
-                        entityBottomWorldY = entityBottomWorldY + entity.speed;
-                        break;
-                    case "left":
-                        entityRightWorldX = entityLeftWorldX;
-                        entityLeftWorldX = entityLeftWorldX - entity.speed;
-                        break;
-                    case "right":
-                        entityLeftWorldX = entityRightWorldX;
-                        entityRightWorldX = entityRightWorldX + entity.speed;
-                        break;
-                }
-                
-                // Check collision between entity and target
-                if(entityRightWorldX > targetLeftWorldX && 
-                   entityLeftWorldX < targetRightWorldX && 
-                   entityBottomWorldY > targetTopWorldY && 
-                   entityTopWorldY < targetBottomWorldY) {
-                    
-                    if(entity != target[gp.currentMap][i]) {
-                        entity.collisionOn = true;
-                        index = i;
-                    }
-                }
+
+    public int checkEntity(Entity entity, Entity[][] targets) {
+        int map = gp.currentMap;
+        if (targets == null || map < 0 || map >= targets.length || targets[map] == null) {
+            return NO_COLLISION;
+        }
+
+        Rectangle probe = getMovementProbe(entity);
+        if (probe.isEmpty()) {
+            return NO_COLLISION;
+        }
+
+        for (int i = 0; i < targets[map].length; i++) {
+            Entity target = targets[map][i];
+            if (target != null && target != entity && probe.intersects(getBounds(target))) {
+                entity.collisionOn = true;
+                return i;
             }
         }
-        return index;
+        return NO_COLLISION;
     }
-    
+
+    public int checkEntityOverlap(Entity entity, Entity[][] targets) {
+        int map = gp.currentMap;
+        if (targets == null || map < 0 || map >= targets.length || targets[map] == null) {
+            return NO_COLLISION;
+        }
+
+        Rectangle bounds = getBounds(entity);
+        for (int i = 0; i < targets[map].length; i++) {
+            Entity target = targets[map][i];
+            if (target != null && target != entity && bounds.intersects(getBounds(target))) {
+                return i;
+            }
+        }
+        return NO_COLLISION;
+    }
+
     public boolean checkPlayer(Entity entity) {
-        boolean contactPlayer = false;
-        
-        // Get entity's solid area position
-        int entityLeftWorldX = entity.worldX + entity.solidArea.x;
-        int entityRightWorldX = entity.worldX + entity.solidArea.x + entity.solidArea.width;
-        int entityTopWorldY = entity.worldY + entity.solidArea.y;
-        int entityBottomWorldY = entity.worldY + entity.solidArea.y + entity.solidArea.height;
-        
-        // Get player's solid area position
-        int playerLeftWorldX = gp.player.worldX + gp.player.solidArea.x;
-        int playerRightWorldX = gp.player.worldX + gp.player.solidArea.x + gp.player.solidArea.width;
-        int playerTopWorldY = gp.player.worldY + gp.player.solidArea.y;
-        int playerBottomWorldY = gp.player.worldY + gp.player.solidArea.y + gp.player.solidArea.height;
-        
-        switch(entity.Direction) {
+        return gp.player != null &&
+                getMovementProbe(entity).intersects(getBounds(gp.player));
+    }
+
+    public boolean checkPlayerOverlap(Entity entity) {
+        return gp.player != null &&
+                getBounds(entity).intersects(getBounds(gp.player));
+    }
+
+    private Rectangle getBounds(Entity entity) {
+        return new Rectangle(
+            entity.worldX + entity.solidArea.x,
+            entity.worldY + entity.solidArea.y,
+            entity.solidArea.width,
+            entity.solidArea.height
+        );
+    }
+
+    private boolean collidesWithObject(Rectangle bounds, Entity[] objects) {
+        if (objects == null) {
+            return false;
+        }
+        for (Entity object : objects) {
+            if (object != null && object.collision && bounds.intersects(getBounds(object))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean collidesWithEntity(Rectangle bounds, Entity[] entities, Entity movingEntity) {
+        if (entities == null) {
+            return false;
+        }
+        for (Entity target : entities) {
+            if (target != null && target != movingEntity && target.alive && !target.dying &&
+                    bounds.intersects(getBounds(target))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Rectangle getMovementProbe(Entity entity) {
+        Rectangle bounds = getBounds(entity);
+        int distance = entity.speed;
+        if (distance <= 0) {
+            return new Rectangle();
+        }
+
+        switch (entity.Direction) {
             case "up":
-                entityBottomWorldY = entityTopWorldY;
-                entityTopWorldY = entityTopWorldY - entity.speed;
-                break;
+                return new Rectangle(bounds.x, bounds.y - distance, bounds.width, distance);
             case "down":
-                entityTopWorldY = entityBottomWorldY;
-                entityBottomWorldY = entityBottomWorldY + entity.speed;
-                break;
+                return new Rectangle(bounds.x, bounds.y + bounds.height, bounds.width, distance);
             case "left":
-                entityRightWorldX = entityLeftWorldX;
-                entityLeftWorldX = entityLeftWorldX - entity.speed;
-                break;
+                return new Rectangle(bounds.x - distance, bounds.y, distance, bounds.height);
             case "right":
-                entityLeftWorldX = entityRightWorldX;
-                entityRightWorldX = entityRightWorldX + entity.speed;
-                break;
+                return new Rectangle(bounds.x + bounds.width, bounds.y, distance, bounds.height);
+            default:
+                return new Rectangle();
         }
-        
-        // Check collision between entity and player
-        if(entityRightWorldX > playerLeftWorldX && 
-           entityLeftWorldX < playerRightWorldX && 
-           entityBottomWorldY > playerTopWorldY && 
-           entityTopWorldY < playerBottomWorldY) {
-            
-            contactPlayer = true;
-        }
-        
-        return contactPlayer;
     }
 }

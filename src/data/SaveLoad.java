@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import main.GamePanel;
 import entity.Entity;
 import object.OBJ_Axe;
+import object.OBJ_Boots;
 import object.OBJ_Sword_Normal;
 import object.OBJ_Shield_Wood;
+import object.OBJ_Shield_Blue;
 import object.OBJ_ice_wand;
 import object.OBJ_bow_normal;
 import object.OBJ_Key;
@@ -50,6 +52,9 @@ public class SaveLoad {
             obj = new OBJ_Sword_Normal(gp);
         }
         // Shield - handles "Wood Shield", "Shield", etc.
+        else if (lowerName.contains("blue shield")) {
+            obj = new OBJ_Shield_Blue(gp);
+        }
         else if (lowerName.contains("shield")) {
             obj = new OBJ_Shield_Wood(gp);
         }
@@ -105,6 +110,9 @@ public class SaveLoad {
         else if (lowerName.contains("ice")) {
             obj = new OBJ_ice(gp);
         }
+        else if (lowerName.contains("boots")) {
+            obj = new OBJ_Boots(gp);
+        }
         else {
         }
         
@@ -129,6 +137,12 @@ public class SaveLoad {
             ds.exp = gp.player.exp;
             ds.nextLevelExp = gp.player.nextLevelExp;
             ds.coin = gp.player.coin;
+            ds.arrows = gp.player.arrow;
+            ds.hasKey = gp.player.hasKey;
+            ds.killCount = gp.player.killCount;
+            ds.snakeKillCount = gp.player.snakeKillCount;
+            ds.questProgress = gp.questProgress;
+            ds.dingTrialStarted = gp.dingTrialStarted;
             
             // Player position and map
             ds.worldX = gp.player.worldX;
@@ -203,6 +217,9 @@ public class SaveLoad {
             if (ds.characterUsed != -1) {
                 gp.player.characterused = ds.characterUsed;
             }
+            if (gp.player.defaultSpeed <= 0) {
+                gp.player.setDefaultValues();
+            }
     
             // Load player stats
             gp.player.level = ds.level;
@@ -215,19 +232,48 @@ public class SaveLoad {
             gp.player.exp = ds.exp;
             gp.player.nextLevelExp = ds.nextLevelExp;
             gp.player.coin = ds.coin;
+            gp.player.arrow = ds.arrows;
+            gp.player.hasKey = ds.hasKey;
+            gp.player.killCount = ds.killCount;
+            gp.player.snakeKillCount = ds.snakeKillCount;
+            gp.questProgress = ds.questProgress;
+            gp.dingTrialStarted = ds.dingTrialStarted;
             
             
             // Load player position and map
             gp.player.worldX = ds.worldX;
             gp.player.worldY = ds.worldY;
             gp.currentMap = ds.currentMap;
+
+            gp.player.Direction = "down";
+            gp.player.speed = gp.player.defaultSpeed;
+            gp.player.collisionOn = false;
+            gp.player.attacking = false;
+            gp.player.guarding = false;
+            gp.player.knockBack = false;
+            gp.player.frozen = false;
+            gp.player.invincible = false;
+            gp.player.transparent = false;
+            gp.player.spriteCounter = 0;
+            gp.player.spriteNum = 1;
+            gp.player.standCounter = 0;
+            gp.player.freezeCounter = 0;
+            gp.keyH.upPressed = false;
+            gp.keyH.downPressed = false;
+            gp.keyH.leftPressed = false;
+            gp.keyH.rightPressed = false;
+            gp.keyH.enterPressed = false;
+            gp.keyH.shotKeyPressed = false;
+            gp.keyH.arrowKeyPressed = false;
+            gp.keyH.questkeyPressed = false;
+            gp.keyH.spacePressed = false;
             
             
             // Load pickup items status
             if (gp.aSetter != null && ds.itemPickedUp != null) {
                 gp.aSetter.setItemPickedUp(ds.itemPickedUp);
             }
-            
+
             // LOAD INVENTORY ITEMS - Clear and recreate
             gp.player.inventory.clear();
             
@@ -242,7 +288,9 @@ public class SaveLoad {
                 int successCount = 0;
                 for (int i = 0; i < ds.itemNames.size(); i++) {
                     String itemName = ds.itemNames.get(i);
-                    int itemAmount = ds.itemAmounts.get(i);
+                    int itemAmount = ds.itemAmounts != null && i < ds.itemAmounts.size()
+                            ? ds.itemAmounts.get(i)
+                            : 1;
                     
                     Entity item = getObject(itemName);
                     if (item != null) {
@@ -292,6 +340,55 @@ public class SaveLoad {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public boolean ensurePlayerPositionIsFree() {
+        if (gp.player == null || gp.currentMap < 0 || gp.currentMap >= gp.tileM.mapTileNum.length ||
+                gp.tileM.mapTileNum[gp.currentMap] == null ||
+                gp.tileM.mapTileNum[gp.currentMap].length == 0) {
+            return false;
+        }
+
+        int savedWorldX = gp.player.worldX;
+        int savedWorldY = gp.player.worldY;
+        if (gp.cChecker.canOccupyPosition(gp.player, savedWorldX, savedWorldY)) {
+            return true;
+        }
+
+        int[][] mapTiles = gp.tileM.mapTileNum[gp.currentMap];
+        int startCol = (savedWorldX + gp.player.solidArea.x + gp.player.solidArea.width / 2) /
+                gp.TileSize;
+        int startRow = (savedWorldY + gp.player.solidArea.y + gp.player.solidArea.height / 2) /
+                gp.TileSize;
+        int nearestDistance = Integer.MAX_VALUE;
+        int nearestWorldX = savedWorldX;
+        int nearestWorldY = savedWorldY;
+
+        for (int col = 0; col < mapTiles.length; col++) {
+            for (int row = 0; row < mapTiles[col].length; row++) {
+                int candidateWorldX = col * gp.TileSize +
+                        (gp.TileSize - gp.player.solidArea.width) / 2 - gp.player.solidArea.x;
+                int candidateWorldY = row * gp.TileSize +
+                        (gp.TileSize - gp.player.solidArea.height) / 2 - gp.player.solidArea.y;
+                int distance = Math.abs(col - startCol) + Math.abs(row - startRow);
+                if (distance < nearestDistance &&
+                        gp.cChecker.canOccupyPosition(gp.player, candidateWorldX, candidateWorldY)) {
+                    nearestDistance = distance;
+                    nearestWorldX = candidateWorldX;
+                    nearestWorldY = candidateWorldY;
+                }
+            }
+        }
+
+        if (nearestDistance == Integer.MAX_VALUE) {
+            return false;
+        }
+
+        gp.player.worldX = nearestWorldX;
+        gp.player.worldY = nearestWorldY;
+        gp.player.collisionOn = false;
+        gp.ui.showMessage("The saved position was blocked. Moved you to nearby safe ground.");
+        return true;
     }
     
     public boolean saveSlotExists(int slot) {

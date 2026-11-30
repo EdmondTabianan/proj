@@ -7,6 +7,7 @@ import object.OBJ_tablet;
 
 public class NPC_blueboy extends Entity {
 
+    private boolean tabletSpawned = false;
 
     public NPC_blueboy(GamePanel gp) {
         super(gp);
@@ -95,19 +96,22 @@ public class NPC_blueboy extends Entity {
         }
     }
     public void speak(){
-        // Do this specific stuff
-        super.speak(); // Call parent speak method if needed
+        super.speak();
         
-        // Spawn tablet on current map
+        if (tabletSpawned) {
+            onPath = true;
+            return;
+        }
+
         int currentMap = gp.currentMap;
         
-        // Find an empty slot in the object array
-        for (int i = 0; i < gp.obj[1].length; i++) {
+        for (int i = 0; i < gp.obj[currentMap].length; i++) {
             if (gp.obj[currentMap][i] == null) {
                 gp.obj[currentMap][i] = new OBJ_tablet(gp);
                 gp.obj[currentMap][i].worldX = gp.TileSize * 10;
                 gp.obj[currentMap][i].worldY = gp.TileSize * 24;
-                break; // Exit after placing one tablet
+                tabletSpawned = true;
+                break;
             }
         }
         

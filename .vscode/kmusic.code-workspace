@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "../../../../kmusic"
+		},
+		{
+			"path": "../../../capstone"
+		},
+		{
+			"path": "../../../capstone_backend"
+		}
+	],
+	"settings": {}
+}

@@ -17,6 +17,12 @@ public class DataStorage implements Serializable {
     public int exp;
     public int nextLevelExp;
     public int coin;
+    public int arrows;
+    public int hasKey;
+    public int killCount;
+    public int snakeKillCount;
+    public int questProgress;
+    public boolean dingTrialStarted;
     
     // Player position and map
     public int worldX;

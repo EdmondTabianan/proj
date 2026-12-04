@@ -76,8 +76,8 @@ public class TileManager {
         setup(i, "009", true); i++;
         setup(i, "010", true); i++;
         setup(i, "011", true); i++;
-        setup(i, "012", false); i++;
-        setup(i, "013", false); i++;
+        setup(i, "012", true); i++;
+        setup(i, "013", true); i++;
         setup(i, "014", false); i++;
         setup(i, "015", true); i++;
         setup(i, "016", false); i++;

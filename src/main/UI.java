@@ -574,30 +574,6 @@ public class UI {
             g2.drawString(text, x, y);
             if (commandNum == 1){
                 g2.drawString(">", x-gp.TileSize, y);
-                
-                // Show available save slots when hovering
-                g2.setFont(g2.getFont().deriveFont(Font.PLAIN,20F));
-                g2.setColor(Color.LIGHT_GRAY);
-                
-                int saveY = y + 40;
-                boolean hasAnySave = false;
-                
-                for (int i = 0; i < 3; i++) {
-                    String status = checkSaveSlotStatus(i);
-                    if (!status.equals("EMPTY")) {
-                        String saveInfo = "Slot " + (i+1) + ": " + status;
-                        int saveX = getXforCenteredText(saveInfo);
-                        g2.drawString(saveInfo, saveX, saveY);
-                        saveY += 25;
-                        hasAnySave = true;
-                    }
-                }
-                
-                if (!hasAnySave) {
-                    String noSaveMsg = "No saved games found";
-                    int msgX = getXforCenteredText(noSaveMsg);
-                    g2.drawString(noSaveMsg, msgX, saveY);
-                }
             }
             
             text = "Quit";
@@ -1008,6 +984,56 @@ public class UI {
     //     }
     // }
     
+    private java.util.ArrayList<String> wrapDialogueLine(String text, int maxWidth) {
+        java.util.ArrayList<String> lines = new java.util.ArrayList<>();
+        if (text == null || text.isEmpty()) {
+            return lines;
+        }
+
+        java.awt.FontMetrics metrics = g2.getFontMetrics();
+        String[] words = text.trim().split("\\s+");
+        StringBuilder line = new StringBuilder();
+
+        for (String word : words) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+
+            if (metrics.stringWidth(candidate) <= maxWidth) {
+                line = new StringBuilder(candidate);
+                continue;
+            }
+
+            if (line.length() > 0) {
+                lines.add(line.toString());
+                line = new StringBuilder();
+            }
+
+            if (metrics.stringWidth(word) <= maxWidth) {
+                line = new StringBuilder(word);
+            } else {
+                StringBuilder fragment = new StringBuilder();
+                for (int i = 0; i < word.length(); i++) {
+                    fragment.append(word.charAt(i));
+                    if (metrics.stringWidth(fragment.toString()) > maxWidth) {
+                        fragment.setLength(fragment.length() - 1);
+                        if (fragment.length() > 0) {
+                            lines.add(fragment.toString());
+                        }
+                        fragment = new StringBuilder();
+                        fragment.append(word.charAt(i));
+                    }
+                }
+                if (fragment.length() > 0) {
+                    line = fragment;
+                }
+            }
+        }
+
+        if (line.length() > 0) {
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
     public void drawDialogueScreen() {
 
         // Safety check
@@ -1025,15 +1051,22 @@ public class UI {
         drawSubWindow(x, y, width, height);
     
         // ================= TEXT =================
-        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 28F));
+        g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 26F));
         int textX = x + gp.TileSize;
         int textY = y + gp.TileSize;
+        int textWidth = width - (gp.TileSize * 2);
     
         // Draw animated dialogue text
         if (currentDialogue != null && !currentDialogue.isEmpty()) {
             for (String line : currentDialogue.split("\n")) {
-                g2.drawString(line, textX, textY);
-                textY += 40;
+                java.util.ArrayList<String> wrappedLines = wrapDialogueLine(line, textWidth);
+                for (String wrappedLine : wrappedLines) {
+                    if (textY > y + height - 65) {
+                        break;
+                    }
+                    g2.drawString(wrappedLine, textX, textY);
+                    textY += 36;
+                }
             }
         }
     
@@ -1884,7 +1917,7 @@ public class UI {
             }
         }
         y += gp.TileSize;
-        g2.drawString("sell", x, y);
+        g2.drawString("Sell", x, y);
         if (commandNum == 1) {
             g2.drawString(">", x - (gp.TileSize-17), y);
             if (gp.keyH.enterPressed == true) {
@@ -1894,13 +1927,13 @@ public class UI {
         }
         y += gp.TileSize;
         
-        g2.drawString("leave", x, y);
+        g2.drawString("Leave", x, y);
         if (commandNum == 2) {
             g2.drawString(">", x - (gp.TileSize-17), y);
             if (gp.keyH.enterPressed == true) {
                 commandNum = 0;
                 gp.gameState = gp.dialogueState;
-                currentDialogue = "Thank you for your visit!";
+                setDialogue("Thanks for stopping by. Safe travels!");
                 gp.keyH.enterPressed = false;  // Reset only after changing state
             }
         }
@@ -1957,14 +1990,14 @@ public class UI {
                 if (price > gp.player.coin) {
                     subState = 0;  // Go back to main trade menu
                     gp.gameState = gp.dialogueState;
-                    currentDialogue = "You don't have enough coin!";
+                    setDialogue("You don't have enough coin for that.");
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }
                 else if (!buyingArrows && existingStackIndex == -1 &&
                         gp.player.inventory.size() >= gp.player.maxInventorySize) {
                     subState = 0; // Go back to main trade menu
                     gp.gameState = gp.dialogueState;
-                    currentDialogue = "Your inventory is full!";
+                    setDialogue("Your inventory is full. Make room before buying this.");
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }
                 else {
@@ -1972,7 +2005,7 @@ public class UI {
                     if (!buyingArrows && purchasedItem == null) {
                         subState = 0;
                         gp.gameState = gp.dialogueState;
-                        currentDialogue = "This item is unavailable.";
+                        setDialogue("Sorry, that item is unavailable.");
                         gp.keyH.enterPressed = false;
                     } else {
                         gp.player.coin -= price;
@@ -1981,18 +2014,18 @@ public class UI {
                             gp.player.arrow += stockItem.amount;
                             String arrowLabel = stockItem.amount == 1 ? "arrow" : "arrows";
                             showMessage("Purchased " + stockItem.amount + " " + arrowLabel + ".");
-                            currentDialogue = "You bought " + stockItem.amount + " " + arrowLabel + "!";
+                            setDialogue("You bought " + stockItem.amount + " " + arrowLabel + ".");
                         } else if (existingStackIndex >= 0) {
                             Entity existingStack = gp.player.inventory.get(existingStackIndex);
                             existingStack.amount += purchasedItem.amount;
                             showMessage("Purchased: " + purchasedItem.name + " ("
                                     + existingStack.amount + ")");
-                            currentDialogue = "You bought " + purchasedItem.name + "!";
+                            setDialogue("You bought " + purchasedItem.name + ". Thank you!");
                         } else {
                             purchasedItem.amount = 1;
                             gp.player.inventory.add(purchasedItem);
                             showMessage("Purchased: " + purchasedItem.name);
-                            currentDialogue = "You bought " + purchasedItem.name + "!";
+                            setDialogue("You bought " + purchasedItem.name + ". Thank you!");
                         }
 
                         subState = 0;  // Go back to main trade menu
@@ -2069,7 +2102,7 @@ public class UI {
                     
                     subState = 0;  // Go back to main trade menu
                     gp.gameState = gp.dialogueState;
-                    currentDialogue = "You cannot sell an equipped item!";
+                    setDialogue("You cannot sell an equipped item.");
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }
                 else {
@@ -2079,7 +2112,7 @@ public class UI {
                     showMessage("Sold: " + itemName);
                     subState = 0;  // Go back to main trade menu
                     gp.gameState = gp.dialogueState;
-                    currentDialogue = "You sold " + itemName + "!";
+                    setDialogue("You sold " + itemName + ". Thank you!");
                     gp.playSE(2); // Play sell sound
                     gp.keyH.enterPressed = false;  // Reset only after processing
                 }

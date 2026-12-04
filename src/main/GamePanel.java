@@ -127,6 +127,7 @@ public class GamePanel extends JPanel implements Runnable {
             player.resetLifeAndMana();
             removeTempEntity(); // Remove temporary entities like boss doors
             bossBattleOn = false;
+            Progress.anubisBossDeafeated = false;
             questProgress = 0; // Reset quest progress
             dingTrialStarted = false;
             
@@ -147,6 +148,7 @@ public class GamePanel extends JPanel implements Runnable {
             // Just retry from game over - keep items and progress
             player.respawnAtMapEntrance(currentMap); // Respawn at safe location
             player.resetLifeAndMana(); // Just restore health/mana
+            eHandler.lockCurrentTile();
             if (currentMap == 5) {
                 resetAnubisEncounter();
             }

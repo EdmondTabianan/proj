@@ -58,12 +58,10 @@ public class Entity {
     public boolean frozen = false;
     public BufferedImage freezeEffectImage;
     public boolean pathFound = false;
-    private int pathSearchCooldown = 0;
-    private int cachedPathMap = -1;
-    private int cachedStartCol = -1;
-    private int cachedStartRow = -1;
-    private int cachedGoalCol = -1;
-    private int cachedGoalRow = -1;
+    public boolean meleeOnly = false;
+    private int pathWaypointMap = -1;
+    private int pathWaypointCol = -1;
+    private int pathWaypointRow = -1;
 
     public boolean guarding = false;
     public boolean transparent = false;
@@ -399,26 +397,20 @@ public class Entity {
             gp.cChecker.checkEntity(this, gp.npc);
         }
         
-        // MONSTERS: Only check collision with player, NOT with other monsters
+        // MONSTERS: Check collision with the player, other monsters, and obstacles.
         if (this.type == type_monster) {
-            // Check collision with player only if player exists
+            gp.cChecker.checkEntity(this, gp.monster);
+
             if (gp.player != null) {
-                // If player is guarding, don't let monster collide - apply knockback instead
-                if (gp.player.guarding == true) {
-                    // Check if in contact and push monster back
-                    boolean contactPlayer = gp.cChecker.checkPlayer(this);
-                    if (contactPlayer == true) {
-                        collisionOn = true;
-                        // Knockback the monster away from player
-                        int knockbackPower = 2;
-                        setKnockBack(this, gp.player, knockbackPower);
-                    }
-                } else {
-                    // Normal collision when player is not guarding
-                    boolean contactPlayer = gp.cChecker.checkPlayer(this);
-                    if (contactPlayer == true) {
-                        collisionOn = true;
-                        damageplayer(attack);
+                boolean contactPlayer = gp.cChecker.checkPlayer(this);
+                if (contactPlayer) {
+                    collisionOn = true;
+                    if (!meleeOnly) {
+                        if (gp.player.guarding) {
+                            setKnockBack(this, gp.player, 2);
+                        } else {
+                            damageplayer(attack);
+                        }
                     }
                 }
             }
@@ -524,28 +516,27 @@ public class Entity {
                 }
         
                 int moveDistance = knockBackPower;
-                
+                int nextWorldX = worldX;
+                int nextWorldY = worldY;
+
                 switch (moveDirection) {
-                    case "up": worldY -= moveDistance; break;
-                    case "down": worldY += moveDistance; break;
-                    case "left": worldX -= moveDistance; break;
-                    case "right": worldX += moveDistance; break;
+                    case "up": nextWorldY -= moveDistance; break;
+                    case "down": nextWorldY += moveDistance; break;
+                    case "left": nextWorldX -= moveDistance; break;
+                    case "right": nextWorldX += moveDistance; break;
                 }
-        
-                collisionOn = false;
-                gp.cChecker.checkTile(this);
-                gp.cChecker.checkObject(this, false);
-        
-                if (this.type == type_monster) {
-                    gp.cChecker.checkEntity(this, gp.iTile);
-                }
-        
-                if (collisionOn == true) {
+
+                if (gp.cChecker.canOccupyPosition(this, nextWorldX, nextWorldY)) {
+                    worldX = nextWorldX;
+                    worldY = nextWorldY;
+                } else {
                     worldX = originalX;
                     worldY = originalY;
+                    collisionOn = true;
                 }
         
-                if (this.type == type_monster && collisionOn == false && gp.player != null) {
+                if (this.type == type_monster && !meleeOnly &&
+                        collisionOn == false && gp.player != null) {
                     boolean contactPlayer = gp.cChecker.checkPlayer(this);
                     if (contactPlayer == true && gp.player.invincible == false) {
                         damageplayer(attack);
@@ -567,24 +558,28 @@ public class Entity {
             else {
                 if (action == true) {
                     setAction();
-                    checkCollision();
-        
-                    if (collisionOn == false) {
-                        switch (Direction) {
-                            case "up": worldY -= speed; break;
-                            case "down": worldY += speed; break;
-                            case "left": worldX -= speed; break;
-                            case "right": worldX += speed; break;
-                        }   
-                    }
-                    spriteCounter++;
-                    if (spriteCounter > 24) {
-                        if (spriteNum == 1) {
-                            spriteNum = 2;
-                        } else if (spriteNum == 2) {
-                            spriteNum = 1;
+                    if (attacking) {
+                        attacking();
+                    } else {
+                        checkCollision();
+
+                        if (collisionOn == false) {
+                            switch (Direction) {
+                                case "up": worldY -= speed; break;
+                                case "down": worldY += speed; break;
+                                case "left": worldX -= speed; break;
+                                case "right": worldX += speed; break;
+                            }
                         }
-                        spriteCounter = 0;
+                        spriteCounter++;
+                        if (spriteCounter > 24) {
+                            if (spriteNum == 1) {
+                                spriteNum = 2;
+                            } else if (spriteNum == 2) {
+                                spriteNum = 1;
+                            }
+                            spriteCounter = 0;
+                        }
                     }
                 } else {
                     idle();
@@ -678,6 +673,7 @@ public class Entity {
     public void updatePathfinding(Entity target, int startDistance, int stopDistance) {
         if (target == null) {
             onPath = false;
+            clearPathWaypoint();
             return;
         }
 
@@ -690,8 +686,15 @@ public class Entity {
         if (onPath) {
             searchPath(getGoalCol(target), getGoalRow(target));
         } else {
+            clearPathWaypoint();
             getRandomDirection();
         }
+    }
+
+    private void clearPathWaypoint() {
+        pathWaypointMap = -1;
+        pathWaypointCol = -1;
+        pathWaypointRow = -1;
     }
     
     public void getRandomDirection() {
@@ -1053,36 +1056,51 @@ public class Entity {
         int startRow = (worldY + solidArea.y) / gp.TileSize;
         int map = gp.currentMap;
 
-        if (map == cachedPathMap && startCol == cachedStartCol && startRow == cachedStartRow &&
-                goalCol == cachedGoalCol && goalRow == cachedGoalRow && pathSearchCooldown < 15) {
-            pathSearchCooldown++;
+        if (map == pathWaypointMap && pathWaypointCol >= 0 && pathWaypointRow >= 0 &&
+                (startCol != pathWaypointCol || startRow != pathWaypointRow)) {
+            setDirectionToTile(pathWaypointCol, pathWaypointRow, startCol, startRow);
             return;
         }
-
-        cachedPathMap = map;
-        cachedStartCol = startCol;
-        cachedStartRow = startRow;
-        cachedGoalCol = goalCol;
-        cachedGoalRow = goalRow;
-        pathSearchCooldown = 0;
 
         gp.pFinder.setNodes(startCol, startRow, goalCol, goalRow, this);
         pathFound = gp.pFinder.search() && !gp.pFinder.pathList.isEmpty();
 
         if (pathFound) {
-            int nextX = gp.pFinder.pathList.get(0).col * gp.TileSize;
-            int nextY = gp.pFinder.pathList.get(0).row * gp.TileSize;
+            pathWaypointMap = map;
+            pathWaypointCol = gp.pFinder.pathList.get(0).col;
+            pathWaypointRow = gp.pFinder.pathList.get(0).row;
+            setDirectionToTile(pathWaypointCol, pathWaypointRow, startCol, startRow);
+        } else {
+            pathWaypointMap = -1;
+            pathWaypointCol = -1;
+            pathWaypointRow = -1;
+            faceTargetInCurrentTile(goalCol, goalRow);
+        }
+    }
 
-            int entityCenterX = worldX + solidArea.x + solidArea.width / 2;
-            int entityCenterY = worldY + solidArea.y + solidArea.height / 2;
-            int nextCenterX = nextX + gp.TileSize / 2;
-            int nextCenterY = nextY + gp.TileSize / 2;
-            int xDistance = nextCenterX - entityCenterX;
-            int yDistance = nextCenterY - entityCenterY;
+    private void setDirectionToTile(int col, int row, int currentCol, int currentRow) {
+        if (col < currentCol) {
+            Direction = "left";
+        } else if (col > currentCol) {
+            Direction = "right";
+        } else if (row < currentRow) {
+            Direction = "up";
+        } else if (row > currentRow) {
+            Direction = "down";
+        }
+    }
 
+    private void faceTargetInCurrentTile(int goalCol, int goalRow) {
+        if (goalCol != (worldX + solidArea.x) / gp.TileSize) {
+            Direction = goalCol < (worldX + solidArea.x) / gp.TileSize ? "left" : "right";
+        } else if (goalRow != (worldY + solidArea.y) / gp.TileSize) {
+            Direction = goalRow < (worldY + solidArea.y) / gp.TileSize ? "up" : "down";
+        } else if (gp.player != null) {
+            int xDistance = gp.player.getCenterX() - getCenterX();
+            int yDistance = gp.player.getCenterY() - getCenterY();
             if (Math.abs(xDistance) > Math.abs(yDistance)) {
                 Direction = xDistance < 0 ? "left" : "right";
-            } else {
+            } else if (yDistance != 0) {
                 Direction = yDistance < 0 ? "up" : "down";
             }
         }

@@ -235,7 +235,7 @@ public class LoadingManager {
                             // Reset event cooldown
                             gp.eHandler.previouseEventX = gp.player.worldX;
                             gp.eHandler.previouseEventY = gp.player.worldY;
-                            gp.eHandler.canTouchEvent = true;
+                            gp.eHandler.lockEventTile(targetMap, col, row);
                             
                             // Reset monster respawn counter
                             gp.monsterRespawnCounter = 0;

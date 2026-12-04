@@ -10,6 +10,10 @@ public class eventHandler {
 
     int previouseEventX, previouseEventY;
     boolean canTouchEvent = true;
+    private boolean eventTileLocked = false;
+    private int lockedMap = -1;
+    private int lockedCol = -1;
+    private int lockedRow = -1;
     int tempMap, tempRow;
     float tempColFloat;
 
@@ -44,6 +48,18 @@ public class eventHandler {
     }
 
     public void checkEvent() {
+        if (eventTileLocked) {
+            if (gp.currentMap == lockedMap && isPlayerInsideTile(lockedCol, lockedRow)) {
+                canTouchEvent = false;
+                return;
+            }
+
+            eventTileLocked = false;
+            canTouchEvent = true;
+            previouseEventX = gp.player.worldX;
+            previouseEventY = gp.player.worldY;
+        }
+
         // Check if the player char is more than 1 tile from event
         int xDistance = Math.abs(gp.player.worldX - previouseEventX);
         int yDistance = Math.abs(gp.player.worldY - previouseEventY);
@@ -58,25 +74,25 @@ public class eventHandler {
             else if(hit(0, 46, 42, "down") == true) {transport(1, 24 , 42, gp.dialogueState);}
             else if(hit(1, 24, 42, "down") == true) {transport(0, 46 , 42, gp.dialogueState);}
             
-            else if(hit(1, 9, 29, "up") == true) {teleport(3, 24.0f, 35);}
-            else if(hit(3, 24, 36, "down") == true) {teleport(1, 9, 29);}
+            else if(hitNear(1, 9, 29, "any") == true) {teleport(3, 24.0f, 35);}
+            else if(hitNear(3, 24, 36, "any") == true) {teleport(1, 9, 29);}
             else if(hit(3, 20, 22, "up") == true) { speak(gp.npc[3][0]);}
-            else if(hit(2, 4, 3, "any") == true) {teleport(4, 5, 3);}
-            else if(hit(4, 4, 3, "any") == true) {teleport(2, 5.0f, 3);}
+            else if(hitNear(2, 4, 3, "any") == true) {teleport(4, 5, 3);}
+            else if(hitNear(4, 4, 3, "any") == true) {teleport(2, 5.0f, 3);}
             else if(hit(4, 10, 10, "up") == true) {teleportToFinalStage(0, 25 , 35, gp.dialogueState);}            
 
-            else if(hit(0, 28, 17, "up") == true) {entrance(2, 24 , 48, gp.dialogueState);}
-            else if(hit(0, 29, 17, "up") == true) {entrance(2, 25 , 48, gp.dialogueState);}
-            else if(hit(2, 24, 48, "down") == true) {teleport(0, 28, 17);}
-            else if(hit(2, 25, 48, "down") == true) {teleport(0, 29, 17);}
-            else if(hit(4, 43, 44, "any") == true) {teleport(5, 42, 44);}
-            else if(hit(5, 43, 44, "any") == true) {teleport(4, 42, 44);}
-            else if(hit(0, 10, 24, "left") == true) {teleport(6, 48, 18);}
-            else if(hit(6, 48, 18, "right") == true) {teleport(0, 11, 24);}
-            else if(hit(6, 48, 19, "right" ) == true) {teleport(0, 11, 24);}
-            else if(hit(0, 5, 19, "down") == true) {teleport(6, 13, 1);}
-            else if(hit(6, 13, 1, "up") == true) {teleport(0, 5, 17);}
-            else if(hit(6, 14, 1, "up" ) == true) {teleport(0, 5, 17);}
+            else if(hitNear(0, 28, 17, "any") == true) {entrance(2, 24 , 48, gp.dialogueState);}
+            else if(hitNear(0, 29, 17, "any") == true) {entrance(2, 25 , 48, gp.dialogueState);}
+            else if(hitNear(2, 24, 48, "any") == true) {teleport(0, 28, 17);}
+            else if(hitNear(2, 25, 48, "any") == true) {teleport(0, 29, 17);}
+            else if(hitNear(4, 43, 44, "any") == true) {teleport(5, 42, 44);}
+            else if(hitNear(5, 43, 44, "any") == true) {teleport(4, 42, 44);}
+            else if(hitNear(0, 10, 24, "any") == true) {teleport(6, 48, 18);}
+            else if(hitNear(6, 48, 18, "any") == true) {teleport(0, 11, 24);}
+            else if(hitNear(6, 48, 19, "any") == true) {teleport(0, 11, 24);}
+            else if(hitNear(0, 5, 19, "any") == true) {teleport(6, 13, 1);}
+            else if(hitNear(6, 13, 1, "any") == true) {teleport(0, 5, 17);}
+            else if(hitNear(6, 14, 1, "any") == true) {teleport(0, 5, 17);}
             
             // Damage Pit
             else if(hit(1, 41, 39, "any") == true) {damagePit(gp.dialogueState);}
@@ -110,6 +126,57 @@ public class eventHandler {
             eventRect[map][col][row].y = eventRect[map][col][row].eventRectDefaultY;
         }
         return hit;
+    }
+
+    public boolean hitNear(int map, int col, int row, String regDirection) {
+        if (map != gp.currentMap) {
+            return false;
+        }
+
+        boolean insideTile = isPlayerInsideTile(col, row);
+
+        if (insideTile
+                && eventRect[map][col][row].eventDone == false
+                && (regDirection.contentEquals("any")
+                || gp.player.Direction.contentEquals(regDirection))) {
+            previouseEventX = gp.player.worldX;
+            previouseEventY = gp.player.worldY;
+            return true;
+        }
+
+        return false;
+    }
+
+    public void lockEventTile(int map, float col, int row) {
+        lockedMap = map;
+        lockedCol = (int) col;
+        lockedRow = row;
+        eventTileLocked = true;
+        canTouchEvent = false;
+        previouseEventX = gp.player.worldX;
+        previouseEventY = gp.player.worldY;
+    }
+
+    public void lockCurrentTile() {
+        int playerCenterX = gp.player.worldX + gp.player.solidArea.x
+                + gp.player.solidArea.width / 2;
+        int playerCenterY = gp.player.worldY + gp.player.solidArea.y
+                + gp.player.solidArea.height / 2;
+        lockEventTile(gp.currentMap, playerCenterX / gp.TileSize, playerCenterY / gp.TileSize);
+    }
+
+    private boolean isPlayerInsideTile(int col, int row) {
+        int playerCenterX = gp.player.worldX + gp.player.solidArea.x
+                + gp.player.solidArea.width / 2;
+        int playerCenterY = gp.player.worldY + gp.player.solidArea.y
+                + gp.player.solidArea.height / 2;
+
+        int tileLeft = col * gp.TileSize;
+        int tileTop = row * gp.TileSize;
+        return playerCenterX >= tileLeft
+                && playerCenterX < tileLeft + gp.TileSize
+                && playerCenterY >= tileTop
+                && playerCenterY < tileTop + gp.TileSize;
     }
     
     public void teleport(int map, float col, int row) {
@@ -207,8 +274,8 @@ public class eventHandler {
                 
                 // Create proper dialogue array for successful entry
                 String[] dialoguePages = new String[] {
-                    "You used 2 keys to enter the Pyramid!",
-                    "Transporting to the Pyramid..."
+                    "The Snake Key and Pyramid Key fit the sealed entrance.",
+                    "The ancient way opens. Prepare for the pyramid..."
                 };
                 gp.ui.setDialogue(dialoguePages);
                 
@@ -267,19 +334,18 @@ public class eventHandler {
             
             // Set the NPC index to the sailor
             findAndSetSailorIndex();
+            gp.ui.dialogueEntity = null;
             
             String[] dialoguePages;
             
             // GREETINGS - First time meeting sailor (questProgress 0)
             if (gp.questProgress == 0) {
                 dialoguePages = new String[] {
-                    "Ahoy there, Hunter!",
-                    "Welcome to the island!",
-                    "You look like you're on an adventure.",
-                    "You'll need to finish the quests first.",
-                    "Talk to Vhong in the village.",
-                    "He'll tell you what needs to be done.",
-                    "The sailor points toward the village."
+                    "Ahoy, traveler! Welcome to the First Island.",
+                    "The desert paths are troubled, and the eastern passage is sealed.",
+                    "Vhong, the village elder, knows how to set things right.",
+                    "Speak with him before you think about sailing farther.",
+                    "I'll be here when you've earned the Snake Key."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -287,51 +353,30 @@ public class eventHandler {
                 gp.playSE(10); // Denied sound
             }
             // HAS PYRAMID KEY - Player has the pyramid key (hasKey == 2) - FINAL QUEST
-            else if (gp.player.hasKey == 2) {
+            else if (gp.player.hasKey == 2 && gp.questProgress < 5) {
                 // Teleport to the destination map specified in the event
                 gp.player.Direction = "down"; // Face down to show readiness to board
                 
-                // Determine which map we're going to based on current map
+                // Use the boat event's destination; the pyramid is reached through its entrance.
                 if (gp.currentMap == 0) {
-                    // On first map, going to pyramid island (map 2)
                     dialoguePages = new String[] {
-                        "You have the PYRAMID KEY! The ancient prophecy speaks of this!",
-                        "The lost tomb deep within the pyramid awaits your discovery.",
-                        "Legends say only the worthy can find its hidden chambers.",
-                        "The sailor unties the ropes with reverence.",
-                        "The ship sets sail toward the sacred pyramid island...",
-                        "Arriving at the PYRAMID OF THE ANCIENTS!",
-                        "Find the lost tomb and claim your destiny!"
+                        "You have the Pyramid Key. The crossing to the northern shore is yours.",
+                        "The ancient pyramid awaits beyond the ruins.",
+                        "The sailor secures the ropes as the ship leaves the First Island.",
+                        "Keep the key close, traveler."
                     };
-                    
-                    // Teleport to pyramid map (assuming map 2 is pyramid)
-                    teleport(2, 10, 10); // Adjust coordinates as needed
                 } 
-                else if (gp.currentMap == 2) {
-                    // On pyramid map, returning to first map
-                    dialoguePages = new String[] {
-                        "Welcome back from the pyramid, tomb explorer!",
-                        "Did you find the lost tomb?",
-                        "The ancient spirits watch over you.",
-                        "Ready to return to the main island?",
-                        "The sailor unties the ropes.",
-                        "Returning to first map..."
-                    };
-                    
-                    // Return to main island
-                    teleport(0, map, row);
-                }
                 else {
-                    // Default teleport
-                    teleport(map, col, row);
                     dialoguePages = new String[] {
-                        "Setting sail to new lands...",
-                        "The pyramid key glows with ancient power!"
+                        "Welcome back from the northern shore, traveler.",
+                        "The First Island is ready to welcome you home.",
+                        "The sailor loosens the ropes, and the ship turns toward shore."
                     };
                 }
                 
                 gp.ui.setDialogue(dialoguePages);
                 gp.gameState = gp.dialogueState;
+                teleport(map, col, row);
                 gp.playSE(13); // Ship sailing sound
             }
             // HAS SNAKE KEY - Player has the snake key (hasKey == 1)
@@ -343,21 +388,23 @@ public class eventHandler {
                 if (gp.currentMap == 0) {
                     // On first map, going to second map (intermediate area)
                     dialoguePages = new String[] {
-                        "You have the snake key! You've proven yourself!",
-                        "But the true challenge lies beyond...",
-                        "Find the pyramid key to unlock the lost tomb.",
-                        "The sailor unties the ropes.",
-                        "The ship sets sail across the sea...",
-                        "Arriving at the second map!"
+                        "You have the Snake Key. You have earned passage to the northern shore.",
+                        "Ding's trial lies ahead; the Pyramid Key is still needed to reach the pyramid.",
+                        "The sailor casts off, and the northern shore comes into view."
                     };
                 } else {
-                    // On second map, returning to first map
-                    dialoguePages = new String[] {
-                        "Welcome back, brave traveler!",
-                        "Ready to return to the main island?",
-                        "The sailor unties the ropes.",
-                        "Returning to first map..."
-                    };
+                    if (gp.questProgress >= 4) {
+                        dialoguePages = new String[] {
+                            "Welcome back to the northern shore.",
+                            "Ding's trial is complete, but the Pyramid Key is hidden in the ruins.",
+                            "Find it, then return when you are ready for the pyramid."
+                        };
+                    } else {
+                        dialoguePages = new String[] {
+                            "Welcome to the northern shore, traveler.",
+                            "When you are ready, I can take you back to the First Island."
+                        };
+                    }
                 }
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -371,13 +418,9 @@ public class eventHandler {
             // TALK TO VHONG - Player hasn't completed quest yet (questProgress 1, no key)
             else if (gp.player.hasKey == 0 && gp.questProgress == 1) {
                 dialoguePages = new String[] {
-                    "The sailor leans on his ship.",
-                    "Have you spoken to Vhong yet?",
-                    "He's the elder in the desert village.",
-                    "He mentioned something about snakes",
-                    "blocking the path to an ancient key.",
-                    "Defeat the snakes and bring back the key.",
-                    "Then we can talk about sailing."
+                    "I see you are still helping Vhong.",
+                    "He is the elder in the desert village; the slimes are your first task.",
+                    "Once the eastern passage is safe, Beverly can guide you toward the Snake Key."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -387,13 +430,10 @@ public class eventHandler {
             // TALK TO BEVERLY - Player has completed Vhong's quest but not Beverly's (questProgress 2)
             else if (gp.questProgress == 2) {
                 dialoguePages = new String[] {
-                    "The sailor scratches his chin.",
-                    "You've helped Vhong, I see.",
-                    "But there's someone else you should meet.",
-                    "Talk to Beverly in the village.",
-                    "She has a task involving snakes.",
-                    "Complete her quest to get the first key.",
-                    "Then seek the pyramid key for the lost tomb!"
+                    "Vhong's village is safer now. Good work.",
+                    "Speak with Beverly on the island; she can advise you before you enter the eastern passage.",
+                    "She knows the snakes and can guide you to the Snake Key.",
+                    "After that, seek Ding in the northern ruins."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -403,11 +443,10 @@ public class eventHandler {
             // SNAKE QUEST ACTIVE - Player is on snake quest (questProgress 3)
             else if (gp.questProgress == 3) {
                 dialoguePages = new String[] {
-                    "I see you're hunting snakes.",
-                    "That's good - you'll need that snake key.",
-                    "But the real treasure lies in the pyramid.",
-                    "Defeat all three snakes first,",
-                    "then seek the pyramid key for the lost tomb!"
+                    "The eastern passage is a dangerous place.",
+                    "Defeat the three snakes and find the Snake Key.",
+                    "Then sail to the northern shore and face Ding's trial.",
+                    "The Pyramid Key is the only way onward to the pyramid."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -417,11 +456,9 @@ public class eventHandler {
             // READY FOR PYRAMID - Player has completed all but needs pyramid key (questProgress 4)
             else if (gp.questProgress == 4 && gp.player.hasKey == 1) {
                 dialoguePages = new String[] {
-                    "You have the snake key, but the pyramid requires more.",
-                    "Deep in the second map, a pyramid key is hidden.",
-                    "Find it, and the lost tomb will open for you.",
-                    "The tomb holds treasures beyond imagination!",
-                    "Return to me when you hold the PYRAMID KEY."
+                    "The Snake Key brought you this far, but the pyramid needs another key.",
+                    "Ding's trial is complete; the Pyramid Key is hidden in the northern ruins.",
+                    "Find it, then return to me. The guardian waits beyond the crossing."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);
@@ -429,28 +466,23 @@ public class eventHandler {
                 gp.playSE(10); // Denied sound - can't sail to pyramid yet
             }
             // READY TO SAIL TO PYRAMID - Player has pyramid key (questProgress 4, hasKey == 2)
-            else if (gp.questProgress >= 4 && gp.player.hasKey == 2) {
+            else if (gp.questProgress == 4 && gp.player.hasKey == 2) {
                 if (gp.currentMap == 0) {
                     dialoguePages = new String[] {
-                        "You have the PYRAMID KEY! The lost tomb awaits!",
-                        "Legends speak of three chambers within the pyramid.",
-                        "Only the worthy can reach the innermost tomb.",
-                        "Ready to set sail for the pyramid, hero?",
-                        "The wind is good today.",
-                        "Hold tight as we depart for the PYRAMID OF THE ANCIENTS!"
+                        "You have the Pyramid Key. The crossing to the pyramid is open.",
+                        "The lost tomb lies beyond the ancient guardian.",
+                        "The sailor casts off. Hold tight as we leave for the pyramid."
                     };
                 } else if (gp.currentMap == 2) {
                     dialoguePages = new String[] {
-                        "Welcome back, tomb explorer!",
-                        "The pyramid's secrets are yours to discover.",
-                        "Find the three chambers and reach the lost tomb!",
-                        "Ready to return to the main island?"
+                        "Welcome back, tomb explorer.",
+                        "The First Island is ready to welcome you home.",
+                        "The sailor is ready to make the return crossing."
                     };
                 } else {
                     dialoguePages = new String[] {
-                        "Ready to set sail, key bearer?",
-                        "The pyramid awaits your exploration!",
-                        "The lost tomb is your final destination."
+                        "The Pyramid Key is ready. The pyramid awaits.",
+                        "The lost tomb is your destination; prepare for the guardian."
                     };
                 }
                 
@@ -459,10 +491,8 @@ public class eventHandler {
                 
                 // Teleport based on destination
                 if (gp.currentMap == 0) {
-                    // Going to pyramid map
-                    teleport(2, 10, 10); // Adjust coordinates
+                    teleport(map, col, row);
                 } else {
-                    // Returning from pyramid
                     teleport(0, col, row);
                 }
                 
@@ -472,16 +502,14 @@ public class eventHandler {
             else if (gp.questProgress >= 5) {
                 if (gp.currentMap == 0) {
                     dialoguePages = new String[] {
-                        "You found the lost tomb! You are a LEGEND!",
-                        "The ancient treasure is yours!",
-                        "Would you like to return to the pyramid to explore more?",
-                        "The sailor bows respectfully."
+                        "You found the lost tomb. You are a legend!",
+                        "The ancient treasure is yours, and your story will travel farther than this ship."
                     };
                 } else {
                     dialoguePages = new String[] {
-                        "The pyramid acknowledges you, tomb conqueror!",
-                        "You have claimed the treasure of the lost tomb!",
-                        "Ready to return home, legend?"
+                        "The pyramid acknowledges you, tomb conqueror.",
+                        "You have claimed the lost tomb's treasure.",
+                        "The First Island is waiting, legend."
                     };
                 }
                 
@@ -490,7 +518,7 @@ public class eventHandler {
                 
                 // Allow teleportation even after completion
                 if (gp.currentMap == 0) {
-                    teleport(2, 10, 10);
+                    teleport(map, col, row);
                 } else {
                     teleport(0, col, row);
                 }
@@ -500,11 +528,9 @@ public class eventHandler {
             // Default fallback
             else {
                 dialoguePages = new String[] {
-                    "The sailor shakes his head.",
-                    "Not yet, adventurer.",
-                    "Complete the tasks given to you.",
-                    "Seek the snake key, then the pyramid key.",
-                    "The lost tomb awaits the worthy."
+                    "Not yet, traveler. Finish the task before you set sail.",
+                    "Find the Snake Key, then complete Ding's trial for the Pyramid Key.",
+                    "I will be here when you are ready."
                 };
                 
                 gp.ui.setDialogue(dialoguePages);

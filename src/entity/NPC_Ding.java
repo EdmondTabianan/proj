@@ -66,18 +66,28 @@ public class NPC_Ding extends Entity {
         
         // Check if quest is ready to complete
         if (this.questState != 0 && gp.questProgress == 3 && gp.player != null &&
-                gp.player.killCount >= requiredTotalKills) {
+                gp.player.killCount >= requiredTotalKills && gp.player.hasKey >= 1) {
             // Quest complete - reward dialogue
             dialoguePages = new String[] {
-                "Incredible! You've defeated all " + requiredTotalKills + " monsters!",
-                "You have proven yourself a true hero!",
-                "I've hidden the PYRAMID KEY for you.",
-                "It's northwest of these ruins.",
-                "Go find it and unlock your destiny!",
-                "The ancient door awaits!"
+                "Incredible! You defeated all " + requiredTotalKills + " monsters and carry the Snake Key.",
+                "I am Ding, keeper of the northern trial. You have proven yourself worthy.",
+                "The Pyramid Key is hidden northwest of these ruins.",
+                "It opens the sealed way to the ancient pyramid.",
+                "Find it, then return to the sailor. The guardian awaits beyond the sea."
             };
             this.questState = 2;      // Complete state
             this.questStatus = 0;      // Remove marker - quest done
+            return;
+        }
+
+        if (this.questState != 0 && gp.questProgress == 3 && gp.player != null &&
+                gp.player.killCount >= requiredTotalKills && gp.player.hasKey < 1) {
+            dialoguePages = new String[] {
+                "You have defeated all " + requiredTotalKills + " monsters. Your strength is proven.",
+                "But the Snake Key is also required before I can reveal the Pyramid Key.",
+                "Return to Beverly, find the Snake Key, then speak with me again."
+            };
+            this.questStatus = 1;
             return;
         }
         
@@ -85,9 +95,9 @@ public class NPC_Ding extends Entity {
         if (gp.questProgress < 3) {
             // Not available yet
             dialoguePages = new String[] {
-                "...",
-                "The warrior meditates in silence.",
-                "He doesn't seem ready to talk yet."
+                "I am Ding, keeper of the northern ruins.",
+                "Your journey is not yet ready for my trial.",
+                "Complete Beverly's snake hunt and return with the Snake Key."
             };
             this.questState = 0;
             this.questStatus = 0;
@@ -96,12 +106,11 @@ public class NPC_Ding extends Entity {
             if (this.questState == 0) {
                 // First meeting after previous quests
                 dialoguePages = new String[] {
-                    "Ah, you must be the one Vhong and Beverly mentioned.",
-                    "I am Ding, the final challenge.",
-                    "You've proven yourself against slimes and snakes.",
-                    "Now I have a final test for you.",
-                    "Defeat 12 monsters in total to prove your worth.",
-                    "Only monsters defeated after this conversation will count."
+                    "So you are the hunter Vhong and Beverly told me about.",
+                    "I am Ding, keeper of this trial and guardian of the Pyramid Key's secret.",
+                    "The key opens the ancient pyramid, but only the proven may claim it.",
+                    "Defeat twelve monsters from this moment forward; earlier victories will not count.",
+                    "Return with the Snake Key as well, and I will reveal where the Pyramid Key lies."
                 };
                 questStartPending = true;
             }
@@ -111,25 +120,23 @@ public class NPC_Ding extends Entity {
                 
                 if (totalKills < requiredTotalKills) {
                     dialoguePages = new String[] {
-                        "You've killed " + totalKills + " out of " + requiredTotalKills + " monsters.",
-                        "You still need to defeat " + remaining + " more.",
-                        "Keep hunting! You're almost there!"
+                        "You have defeated " + totalKills + " of " + requiredTotalKills + " monsters.",
+                        "You still need " + remaining + " more.",
+                        "Keep your guard up. The trial is not over yet."
                     };
                 } else {
-                    // This case should be caught by the top check, but just in case
                     dialoguePages = new String[] {
-                        "You've done it! The key awaits you northwest!",
-                        "Go find it and claim your reward!"
+                        "Your strength is proven. Find the Snake Key if you have not already.",
+                        "Then return to me, and I will reveal the Pyramid Key's location."
                     };
                 }
                 this.questStatus = 1;      // Keep marker while active
             }
             else if (this.questState == 2) {
                 dialoguePages = new String[] {
-                    "You are a legend among hunters!",
-                    "The ancient door awaits you.",
-                    "Remember: the key is northwest of here!",
-                    "Go forth and claim your reward!"
+                    "Your trial is complete, hunter.",
+                    "The Pyramid Key lies northwest of these ruins.",
+                    "Find it and return to the sailor. The pyramid's sealed entrance awaits."
                 };
                 this.questStatus = 0;      // No marker
             }
@@ -137,17 +144,17 @@ public class NPC_Ding extends Entity {
         else if (gp.questProgress == 4) {
             if (gp.player != null && gp.player.hasKey >= 2) {
                 dialoguePages = new String[] {
-                    "You found the Pyramid Key!",
-                    "The sailor can take you to the ancient pyramid.",
-                    "Your final challenge awaits!"
+                    "You found the Pyramid Key. The old stories were true.",
+                    "It opens the way to the pyramid, where an ancient guardian waits.",
+                    "Take it to the sailor when you are ready for the crossing."
                 };
                 this.questState = 3;
                 this.questStatus = 0;
             } else {
                 dialoguePages = new String[] {
-                    "The Pyramid Key is hidden northwest of here.",
+                    "The Pyramid Key is hidden northwest of these ruins.",
                     "Find it, then return to the sailor.",
-                    "The ancient pyramid awaits!"
+                    "Only then can you reach the ancient pyramid."
                 };
                 this.questState = 2;
                 this.questStatus = 1;
@@ -156,10 +163,9 @@ public class NPC_Ding extends Entity {
         else if (gp.questProgress >= 5) {
             // Final state - game complete
             dialoguePages = new String[] {
-                "You have become a true legend!",
-                "The ancient door is open because of you!",
-                "Your name will be remembered for generations!",
-                "Farewell, champion!"
+                "You have become a true legend.",
+                "The ancient way is open because of you.",
+                "Your name will be remembered for generations. Farewell, champion!"
             };
             this.questState = 3;      // Post-quest
             this.questStatus = 0;      // No marker

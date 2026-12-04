@@ -103,130 +103,105 @@ public class NPC_sailor extends Entity {
         // Case 1: GREETINGS - First time meeting (questProgress 0)
         if (gp.questProgress == 0) {
             return new String[] {
-                "Ahoy there, Hunter!",
-                "Welcome to the island!",
-                "You look like you're on an adventure.",
-                "You'll need to prove yourself first.",
-                "Talk to Vhong in the village.",
-                "He'll tell you what needs to be done.",
-                "The sailor points toward the village."
+                "Ahoy, traveler! Welcome to the First Island.",
+                "The desert paths have grown dangerous, and the eastern passage is sealed.",
+                "Vhong, the village elder, knows how to set things right.",
+                "Speak with him before you think about sailing farther.",
+                "I'll be here when you've earned the Snake Key."
             };
         }
         // Case 2: HAS SNAKE KEY (hasKey == 1) - Can sail to pyramid area
-        else if (gp.player != null && gp.player.hasKey == 1) {
+        else if (gp.player != null && gp.player.hasKey == 1 && gp.questProgress != 4) {
             this.questState = 2; // Mark as ready to sail
             this.questStatus = 1; // Show marker
             
             if (gp.currentMap == 0) {
                 return new String[] {
-                    "You have the snake key! You've proven yourself!",
-                    "The ancient pyramid lies across the sea.",
-                    "But you'll need the PYRAMID KEY to enter its depths.",
-                    "Find it first, then return to me.",
-                    "The sailor points toward the northern ruins."
+                    "You found the Snake Key. That proves you are ready for the crossing.",
+                    "I can take you to the northern shore, where the old ruins stand.",
+                    "Ding's trial lies ahead. The Pyramid Key is needed before you can reach the pyramid.",
+                    "Are you ready to sail?"
                 };
             } else {
                 return new String[] {
-                    "Welcome back, brave traveler!",
-                    "Did you find the pyramid key?",
-                    "Ready to return to the main island?",
-                    "The sailor unties the ropes.",
-                    "Returning to first map..."
+                    "Welcome back to the northern shore, traveler.",
+                    "Have you completed Ding's trial and found the Pyramid Key?",
+                    "When you are ready, I can take you back to the First Island."
                 };
             }
         }
         // Case 3: HAS PYRAMID KEY (hasKey == 2) - FINAL QUEST - Can enter pyramid
-        else if (gp.player != null && gp.player.hasKey == 2) {
+        else if (gp.player != null && gp.player.hasKey == 2 && gp.questProgress < 5) {
             this.questState = 2;
             this.questStatus = 1;
             
             if (gp.currentMap == 0) {
                 return new String[] {
-                    "You have the PYRAMID KEY! The lost tomb awaits!",
-                    "Legends speak of an ancient guardian within.",
-                    "Defeat the boss to claim the treasure of the ages!",
-                    "The sailor unties the ropes with reverence.",
-                    "The ship sets sail toward the sacred pyramid island...",
-                    "Arriving at the PYRAMID OF THE ANCIENTS!",
-                    "May the gods watch over you, hero!"
+                    "You have the Pyramid Key. The crossing to the pyramid is yours.",
+                    "An ancient guardian waits within, and the lost tomb lies beyond.",
+                    "Are you ready to set sail?"
                 };
             } else if (gp.currentMap == 2) {
                 return new String[] {
-                    "Welcome back to the pyramid, champion!",
-                    "The boss awaits in the deepest chamber.",
-                    "Defeat it to claim the lost tomb's treasure!",
-                    "Ready to return to the main island?"
+                    "Welcome back to the pyramid, champion.",
+                    "The guardian waits deeper within. Keep the key close.",
+                    "I can take you back to the First Island when you are ready."
                 };
             } else {
                 return new String[] {
-                    "The pyramid looms before you.",
-                    "Somewhere inside lies the ancient guardian.",
-                    "Defeat it and the lost tomb is yours!"
+                    "The northern ruins are behind you; the pyramid lies beyond the sea.",
+                    "Keep the Pyramid Key safe, and prepare for the guardian."
                 };
             }
         }
         // Case 4: AFTER BOSS DEFEAT - Game complete (questProgress >= 5)
         else if (gp.questProgress >= 5) {
             return new String[] {
-                "You did it! You defeated the ancient guardian!",
-                "The lost tomb is yours to claim!",
-                "Your legend will be told for generations!",
-                "The ancient spirits bow to you, hero!"
+                "You did it. The ancient guardian has fallen.",
+                "The lost tomb and its secrets are yours.",
+                "Your courage will be remembered for generations, hero."
             };
         }
         // Case 5: TALK TO VHONG - On slime quest (questProgress 1, no key)
         else if (gp.player != null && gp.player.hasKey == 0 && gp.questProgress == 1) {
             return new String[] {
-                "The sailor leans on his ship.",
-                "Have you spoken to Vhong yet?",
-                "He's the elder in the desert village.",
-                "He mentioned something about snakes",
-                "blocking the path to an ancient key.",
-                "Defeat the snakes and bring back the key.",
-                "Then we can talk about sailing to the pyramid."
+                "I see you are still helping Vhong.",
+                "He is the elder in the desert village; the slimes are your first task.",
+                "Once the eastern passage is safe, Beverly can guide you toward the Snake Key."
             };
         }
         // Case 6: TALK TO BEVERLY - After slime quest, before snake quest (questProgress 2)
         else if (gp.questProgress == 2) {
             return new String[] {
-                "The sailor scratches his chin.",
-                "You've helped Vhong, I see.",
-                "But there's someone else you should meet.",
-                "Talk to Beverly in the village.",
-                "She has a task involving snakes.",
-                "Complete her quest to get the snake key.",
-                "Then seek the pyramid key from Ding!"
+                "Vhong's village is safer now. Good work.",
+                "Speak with Beverly on the island; she can advise you before you enter the eastern passage.",
+                "She knows the snakes and can guide you to the Snake Key.",
+                "After that, seek Ding in the northern ruins."
             };
         }
         // Case 7: SNAKE QUEST ACTIVE - On snake quest (questProgress 3)
         else if (gp.questProgress == 3) {
             return new String[] {
-                "I see you're hunting snakes.",
-                "That's good - you'll need that snake key.",
-                "But the real challenge lies beyond.",
-                "Defeat all three snakes first,",
-                "then seek the pyramid key from Ding.",
-                "The pyramid's guardian awaits the worthy!"
+                "The eastern passage is a dangerous place.",
+                "Defeat the three snakes and find the Snake Key.",
+                "Then sail to the northern shore and face Ding's trial.",
+                "The Pyramid Key is the only way onward to the pyramid."
             };
         }
         // Case 8: READY FOR PYRAMID KEY - Has snake key, needs pyramid key (questProgress 4, hasKey=1)
         else if (gp.questProgress == 4 && gp.player != null && gp.player.hasKey == 1) {
             return new String[] {
-                "You have the snake key, but the pyramid requires more.",
-                "Deep in the northern ruins, Ding hides the pyramid key.",
-                "Find it, and the pyramid's entrance will open for you.",
-                "Then you must face the ancient guardian within!",
-                "Return to me when you hold the PYRAMID KEY."
+                "The Snake Key brought you this far, but the pyramid needs another key.",
+                "Ding's trial is complete; the Pyramid Key is hidden in the northern ruins.",
+                "Find it, then return to me. The guardian waits beyond the crossing."
             };
         }
         // Case 9: DEFAULT
         else {
             return new String[] {
-                "The sailor shakes his head.",
-                "Not yet, adventurer.",
-                "Complete the tasks given to you.",
-                "Seek the snake key, then the pyramid key.",
-                "The ancient guardian awaits the worthy."
+                "Not yet, traveler. Finish the task before you set sail.",
+                "Find the Snake Key, then complete Ding's trial for the Pyramid Key.",
+                "I will be here when you are ready."
             };
         }
     }
@@ -237,41 +212,66 @@ public class NPC_sailor extends Entity {
     @Override
     public void prepareDialoguePages() {
         // Regular NPC interaction dialogue (when talking to sailor directly)
-        if (gp.questProgress == 0) {
+        if (gp.questProgress >= 5) {
             dialoguePages = new String[] {
-                "Ahoy there, adventurer!",
-                "Welcome to the desert port!",
-                "If you seek the pyramid,",
-                "you'll need to prove yourself first.",
-                "Talk to Vhong in the village."
+                "The guardian has fallen, and the lost tomb is yours.",
+                "You are a true legend, traveler."
+            };
+        }
+        else if (gp.questProgress == 0) {
+            dialoguePages = new String[] {
+                "Ahoy, traveler! Welcome to the First Island.",
+                "I'm the sailor who can carry you to distant shores.",
+                "First, speak with Vhong in the village and help him with the slimes."
+            };
+        }
+        else if (gp.questProgress == 4 && gp.player != null && gp.player.hasKey == 1) {
+            dialoguePages = new String[] {
+                "Ding has completed your trial and hidden the Pyramid Key in the northern ruins.",
+                "Find it, then return to me when you are ready for the crossing."
             };
         }
         else if (gp.player != null && gp.player.hasKey == 1) {
             dialoguePages = new String[] {
-                "You have the snake key!",
-                "Now find the pyramid key from Ding.",
-                "Then return to sail to your destiny!"
+                "You have the Snake Key. The northern shore is within reach.",
+                "There, Ding will test you before revealing the Pyramid Key.",
+                "Return when you are ready to sail."
             };
         }
         else if (gp.player != null && gp.player.hasKey == 2) {
             dialoguePages = new String[] {
-                "You have the PYRAMID KEY!",
-                "The ancient guardian awaits within.",
-                "Step aboard when you're ready to face your fate!"
+                "You have the Pyramid Key. The crossing to the ancient pyramid is open.",
+                "An old guardian waits within. Be certain you are prepared."
             };
         }
-        else if (gp.questProgress >= 5) {
+        else if (gp.questProgress == 1) {
             dialoguePages = new String[] {
-                "You defeated the guardian!",
-                "You are a true legend!",
-                "The lost tomb's treasure is yours!"
+                "How goes the slime hunt?",
+                "Vhong will open the eastern passage once the village is safe."
+            };
+        }
+        else if (gp.questProgress == 2) {
+            dialoguePages = new String[] {
+                "The passage is open now.",
+                "Beverly can advise you about the snakes and the Snake Key."
+            };
+        }
+        else if (gp.questProgress == 3) {
+            dialoguePages = new String[] {
+                "The snakes and their key are your next concern.",
+                "When you have the Snake Key, seek Ding on the northern shore."
+            };
+        }
+        else if (gp.questProgress == 4) {
+            dialoguePages = new String[] {
+                "Ding has hidden the Pyramid Key in the northern ruins.",
+                "Find it before you ask me to sail to the pyramid."
             };
         }
         else {
             dialoguePages = new String[] {
-                "Come back when you've proven yourself.",
-                "Find the keys to unlock the pyramid's secrets.",
-                "The ancient guardian awaits the worthy."
+                "The sea is patient, traveler.",
+                "Complete your current task, and I will help you reach the next shore."
             };
         }
         

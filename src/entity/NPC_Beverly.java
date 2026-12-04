@@ -83,13 +83,12 @@ public class NPC_Beverly extends Entity {
                 gp.player.hasKey == 0 && !keySpawned) {
             // Snake quest complete - reward dialogue
             dialoguePages = new String[] {
-                "Outstanding! You've defeated all the snakes!",
-                "You're truly a hero!",
-                "I've hidden a special SNAKE KEY somewhere in the area.",
-                "Find it - it will allow you to sail to new lands.",
-                "But the real challenge lies beyond...",
-                "Seek the pyramid key for the lost tomb!",
-                "May it serve you well on your journey!"
+                "You made it back! All three snakes are defeated.",
+                "That took courage and care. Well done.",
+                "I hid the Snake Key nearby; find it before you leave this island.",
+                "It will open the way to the northern shore.",
+                "There, Ding will set you a trial before you can claim the Pyramid Key.",
+                "Keep your supplies ready. The pyramid holds dangers of its own."
             };
             this.questState = 3;      // Complete state
             this.questStatus = 0;      // Remove marker - quest done
@@ -102,9 +101,10 @@ public class NPC_Beverly extends Entity {
             case 1:
                 // Not available yet - waiting for player to finish slime quest
                 dialoguePages = new String[] {
-                    "I'm not ready to talk yet.",
-                    "Go help Vhong with his slime problem first.",
-                    "Come back after you've proven yourself!"
+                    "Welcome, traveler. I'm Beverly, an adviser to those crossing the desert.",
+                    "Before I send you into danger, help Vhong with the slimes troubling the village.",
+                    "The passage beyond is no place for an unprepared hunter.",
+                    "Come back after the village is safe, and I'll tell you what lies ahead."
                 };
                 this.questState = 0;
                 this.questStatus = 0;
@@ -113,13 +113,12 @@ public class NPC_Beverly extends Entity {
             case 2:
                 // First meeting - give snake quest (after slimes done)
                 dialoguePages = new String[] {
-                    "Ah, Vhong sent you! I'm Beverly.",
-                    "Now that you've handled those slimes,",
-                    "I have a more dangerous task for you.",
-                    "Three venomous snakes are terrorizing this area.",
-                    "Defeat them and I'll reward you with the SNAKE KEY!",
-                    "This key will allow you to sail across the sea.",
-                    "But there's more... the pyramid's lost tomb awaits!"
+                    "Vhong sent you? Then welcome. I'm Beverly.",
+                    "The eastern passage is dangerous; three venomous snakes guard the route.",
+                    "Watch their movements, keep your distance, and carry healing supplies.",
+                    "Defeat all three, and I'll tell you where to find the Snake Key.",
+                    "That key will let you sail to the northern shore.",
+                    "Ding's trial comes next. The Pyramid Key—and the lost tomb—lie beyond it."
                 };
                 // Reset quest counters before the snake hunt and Ding's trial.
                 if (gp.player != null) {
@@ -134,38 +133,36 @@ public class NPC_Beverly extends Entity {
                 // Snake quest in progress
                 if (gp.player != null && gp.player.hasKey >= 1) {
                     dialoguePages = new String[] {
-                        "You found the Snake Key! Well done.",
-                        "Ding's twelve-monster trial is still ahead.",
-                        "Return to him when you're ready."
+                        "You found the Snake Key. Well done, hunter.",
+                        "Ding is waiting in the northern ruins with a trial of his own.",
+                        "Speak with him when you're ready, and remember what I told you about staying prepared."
                     };
                 } else if (gp.player != null) {
                     if (gp.player.snakeKillCount == 0) {
                         dialoguePages = new String[] {
-                            "You haven't killed any snakes yet!",
-                            "They're in the passage to the east.",
-                            "Be careful - they're much stronger than slimes!",
-                            "Defeat all three for the SNAKE KEY.",
-                            "Then seek the pyramid key for the lost tomb!"
+                            "You haven't found a snake yet.",
+                            "They guard the eastern passage. Move carefully; they are more dangerous than the slimes.",
+                            "Defeat all three, then return to me for the Snake Key's location.",
+                            "After that, seek Ding in the northern ruins."
                         };
                     } else if (gp.player.snakeKillCount < 3) {
                         int remaining = 3 - gp.player.snakeKillCount;
                         dialoguePages = new String[] {
-                            "You've defeated " + gp.player.snakeKillCount + " out of 3 snakes.",
-                            "You still need to defeat " + remaining + " more.",
-                            "Keep hunting! The KEY will be yours!",
-                            "Remember - this is just the beginning.",
-                            "The pyramid's lost tomb awaits the worthy!"
+                            "You've defeated " + gp.player.snakeKillCount + " of the 3 snakes.",
+                            remaining + " more still guard the passage.",
+                            "Stay alert and use your supplies wisely. The Snake Key will be yours when the route is clear."
                         };
                     } else {
                         dialoguePages = new String[] {
-                            "The Snake Key is waiting where I hid it.",
-                            "Pick it up, then continue your challenge with Ding."
+                            "You have driven off all three snakes.",
+                            "The Snake Key is hidden nearby. Find it, then sail to the northern shore.",
+                            "Ding will test you there before the Pyramid Key can be claimed."
                         };
                     }
                 } else {
                     dialoguePages = new String[] {
-                        "Defeat the three snakes in the eastern passage!",
-                        "The KEY is your reward."
+                        "Three snakes still guard the eastern passage.",
+                        "Defeat them, return to me, and I'll direct you to the Snake Key."
                     };
                 }
                 this.questState = 1;      // Still active
@@ -176,16 +173,14 @@ public class NPC_Beverly extends Entity {
                 // Snake quest complete - key should be found
                 if (gp.player != null && gp.player.hasKey >= 1) {
                     dialoguePages = new String[] {
-                        "You found the KEY! That's excellent!",
-                        "Ding's trial is complete, and the Pyramid Key is waiting.",
-                        "Find it in the northern ruins, then sail to the pyramid.",
-                        "Good luck, hero!"
+                        "You have the Snake Key. Excellent work.",
+                        "Ding's trial is complete, and the Pyramid Key is hidden in the northern ruins.",
+                        "Find it, then return to the sailor. The pyramid is your next destination."
                     };
                 } else {
                     dialoguePages = new String[] {
-                        "The KEY is hidden somewhere in this area.",
-                        "Find it - it will allow you to sail.",
-                        "Then seek the pyramid key for the lost tomb!"
+                        "The Snake Key is hidden nearby. Find it before you sail.",
+                        "Then travel to the northern ruins and complete Ding's trial."
                     };
                 }
                 this.questState = 2;      // Complete
@@ -195,11 +190,9 @@ public class NPC_Beverly extends Entity {
             case 5:
                 // Final state - game complete (found lost tomb)
                 dialoguePages = new String[] {
-                    "You found the lost tomb! I knew you could do it!",
-                    "From slime hunter to tomb explorer...",
-                    "You've become a true legend!",
-                    "The ancient treasure is yours!",
-                    "Farewell, hero!"
+                    "You found the lost tomb. I knew you could do it!",
+                    "From desert hunter to tomb explorer—you have become a legend.",
+                    "May your next journey be just as courageous. Farewell!"
                 };
                 this.questState = 3;      // Post-quest
                 this.questStatus = 0;      // No marker
@@ -207,9 +200,9 @@ public class NPC_Beverly extends Entity {
                 
             default:
                 dialoguePages = new String[] {
-                    "Keep exploring, adventurer!",
-                    "The pyramid's lost tomb awaits!",
-                    "Farewell!"
+                    "Keep exploring, adventurer.",
+                    "The Pyramid Key and the lost tomb still await the worthy.",
+                    "Travel safely."
                 };
                 this.questState = 3;
                 this.questStatus = 0;

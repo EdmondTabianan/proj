@@ -16,6 +16,8 @@ public class NPC_merchant extends Entity {
 
         Direction = "down";
         speed = 1;
+        type = type_npc;
+        name = "Merchant";
         
         solidArea.x = 0;
         solidArea.y = 16;
@@ -41,9 +43,7 @@ public class NPC_merchant extends Entity {
     }
     
     public void setDialogue() {
-        int i = 0;
-        dialogues[i][0] = "So you want to buy?";
-        i++;
+        dialogues[0][0] = "Welcome, traveler! Browse my supplies before you head into the ruins.";
     }
 
     public void setItem() {
@@ -72,8 +72,9 @@ public class NPC_merchant extends Entity {
             // Face the player
             facePlayer();
             
-            // Set dialogue
-            gp.ui.currentDialogue = "So you want to buy?";
+            // Start a fresh dialogue so the UI does not reuse another NPC's text.
+            gp.ui.dialogueEntity = null;
+            gp.ui.setDialogue("Welcome, traveler! Browse my supplies before you head into the ruins.");
             
             // Enter trade state
             gp.gameState = gp.tradeState;

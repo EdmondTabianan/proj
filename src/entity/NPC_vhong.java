@@ -95,11 +95,11 @@ public class NPC_vhong extends Entity {
         if (gp.questProgress == 1 && gp.player != null && gp.player.killCount >= 3) {
             // Quest complete - reward dialogue
             dialoguePages = new String[] {
-                "Excellent work! You've defeated all the slimes!",
-                "As promised, here's your reward.",
-                "Take this ancient tablet - it will guide you.",
-                "Also, I've unlocked the passage to the east.",
-                "You'll find dangerous snakes there, be careful!"
+                "You made it back safely. Excellent work!",
+                "The three slimes can trouble the village no longer.",
+                "Take this ancient tablet; it will guide you on your journey.",
+                "I have opened the eastern passage.",
+                "Beverly is waiting beyond it. She can advise you about the snakes."
             };
             this.questState = 2;      // Mark as complete
             this.questStatus = 1;      // Keep marker (!) until tablet picked up
@@ -111,10 +111,10 @@ public class NPC_vhong extends Entity {
             case 0:
                 // First meeting - give quest
                 dialoguePages = new String[] {
-                    "Ah, a brave hunter!",
-                    "I have a task for you.",
-                    "Three slimes have been causing trouble in the desert.",
-                    "Defeat them and return to me!"
+                    "Welcome to our desert village, brave hunter. I am Vhong, its elder.",
+                    "The island's eastern passage is blocked, and three slimes are troubling the desert.",
+                    "Find them south of here and defeat all three.",
+                    "Return to me when the path is clear. I will help you continue your journey."
                 };
                 if (gp.player != null) {
                     gp.player.killCount = 0;  // RESET: Start of slime quest
@@ -129,22 +129,21 @@ public class NPC_vhong extends Entity {
                     int remaining = 3 - gp.player.killCount;
                     if (gp.player.killCount == 0) {
                         dialoguePages = new String[] {
-                            "You haven't killed any slimes yet!",
-                            "They're in the desert to the south.",
-                            "Come back when you've defeated all three!"
+                            "The slimes are still out there, troubling the desert.",
+                            "Search south of the village and defeat all three.",
+                            "Be careful, hunter. Come back when the path is clear."
                         };
                     } else {
                         dialoguePages = new String[] {
-                            "You've killed " + gp.player.killCount + " out of 3 slimes.",
-                            "You still need to defeat " + remaining + " more.",
-                            "They're lurking in the desert nearby.",
-                            "Come back when you're done!"
+                            "You've defeated " + gp.player.killCount + " of the 3 slimes.",
+                            remaining + " more still trouble the desert.",
+                            "Keep searching south of the village, then return to me."
                         };
                     }
                 } else {
                     dialoguePages = new String[] {
-                        "Come back when you've defeated the slimes!",
-                        "They're in the desert nearby."
+                        "Defeat all three slimes in the desert south of the village.",
+                        "Then return, and I will show you the way forward."
                     };
                 }
                 this.questState = 1;      // Still active
@@ -154,10 +153,10 @@ public class NPC_vhong extends Entity {
             case 2:
                 // Tablet reward given - quest moving to completion
                 dialoguePages = new String[] {
-                    "The passage to the east is now open.",
-                    "Defeat the snakes there to prove your worth.",
-                    "A merchant named Beverly in that area may have useful items.",
-                    "Good luck on your journey!"
+                    "The eastern passage is open at last.",
+                    "Beverly is near the village. She is an adviser and knows the dangers ahead.",
+                    "Speak with her before entering the eastern passage; venomous snakes guard the route.",
+                    "The sailor can take you farther once you have earned the Snake Key."
                 };
                 this.questState = 2;      // Complete
                 this.questStatus = 0;      // Remove marker - quest done
@@ -166,10 +165,10 @@ public class NPC_vhong extends Entity {
             case 3:
                 // Snake quest active - Vhong gives encouragement
                 dialoguePages = new String[] {
-                    "How's the snake hunting going?",
-                    "Beverly is waiting for you in the eastern desert.",
-                    "She'll guide you through the next challenge.",
-                    "Stay safe out there!"
+                    "How goes the hunt, traveler?",
+                    "Beverly can advise you about the snakes and the Snake Key.",
+                    "When you have the key, seek Ding in the northern ruins.",
+                    "Keep your supplies close, and stay safe."
                 };
                 this.questState = 3;      // Post-quest
                 this.questStatus = 0;      // No marker
@@ -178,10 +177,9 @@ public class NPC_vhong extends Entity {
             case 4:
                 // Both trials are complete; the Pyramid Key is waiting.
                 dialoguePages = new String[] {
-                    "I heard you defeated the snakes!",
-                    "You also completed Ding's final trial.",
+                    "Word has reached me: you survived the snakes and Ding's trial.",
                     "The Pyramid Key is hidden in the northern ruins.",
-                    "Find it, then sail to the lost tomb!"
+                    "Find it, then return to the sailor. The pyramid awaits."
                 };
                 this.questState = 3;      // Post-quest
                 this.questStatus = 0;      // No marker
@@ -190,11 +188,9 @@ public class NPC_vhong extends Entity {
             case 5:
                 // Final state - game complete (found lost tomb)
                 dialoguePages = new String[] {
-                    "You've done it all!",
-                    "The slimes, the snakes, the pyramid...",
-                    "You found the lost tomb!",
-                    "You're a true legend among hunters!",
-                    "The desert is safe because of you!"
+                    "You have overcome the slimes, the snakes, and the pyramid.",
+                    "The lost tomb is yours, and the desert is safer because of you.",
+                    "You are a true legend among hunters. Farewell!"
                 };
                 this.questState = 3;      // Post-quest
                 this.questStatus = 0;      // No marker

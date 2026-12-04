@@ -90,13 +90,9 @@ public class KeyHandler implements KeyListener {
             // This just sets the flag for it to detect
         }
         
-        // ESCAPE key can skip the ending and return to title
+        // ESCAPE skips the ending and returns to free-roam gameplay.
         if (code == KeyEvent.VK_ESCAPE) {
-            gp.gameState = gp.titleState;
-            gp.resetGame(true);
-            gp.stopMusic();
-            gp.playMusic(0);
-            enterPressed = false;
+            gp.endingManager.continueAfterEnding();
         }
         
         // Any other key can be ignored during ending

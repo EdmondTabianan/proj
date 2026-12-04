@@ -21,6 +21,8 @@ import main.GamePanel;
 
 public class Player extends Entity {
 
+    private static final int MAX_LIFE_CAP = 30;
+
     public KeyHandler keyH;
     
     public final int screenX;
@@ -76,7 +78,7 @@ public class Player extends Entity {
 
         // Player status
         level = 1;
-        maxLife = 6;
+        maxLife = Math.min(6, MAX_LIFE_CAP);
         life = maxLife;
         maxMana = 4;
         mana = maxMana;
@@ -446,6 +448,7 @@ public class Player extends Entity {
         }
     
         // Cap life and mana
+        maxLife = Math.min(maxLife, MAX_LIFE_CAP);
         if (life > maxLife) {
             life = maxLife;
         }
@@ -803,8 +806,10 @@ public class Player extends Entity {
             exp -= nextLevelExp;
             nextLevelExp += level * 2;
     
-            maxLife += 2;
-            life += 2;
+            maxLife = Math.min(maxLife, MAX_LIFE_CAP);
+            int lifeIncrease = Math.min(2, MAX_LIFE_CAP - maxLife);
+            maxLife += lifeIncrease;
+            life = Math.min(maxLife, life + lifeIncrease);
     
             if (level % 3 == 0) {
                 maxMana += 1;

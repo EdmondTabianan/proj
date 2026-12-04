@@ -5,10 +5,12 @@ import java.awt.Graphics2D;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 
+import data.Progress;
 import entity.Entity;
 import main.GamePanel;
 import object.OBJ_Arrows;
 import object.OBJ_Coin_Bronze;
+import object.OBJ_Coin_Silver;
 import object.OBJ_Heart;
 import object.OBJ_IronDoor;
 import object.OBJ_ManaCrystal;
@@ -29,6 +31,7 @@ public class MON_anubis extends Entity {
         type = type_monster;
         name = MONSTER_NAME;
         action = true;
+        meleeOnly = true;
         knockBackPower = 5;
         sleep = true; // Start asleep, wakes when player is near
 
@@ -191,6 +194,7 @@ public class MON_anubis extends Entity {
     public void checkDrop() {
 
         gp.bossBattleOn = false; // End boss battle when Anubis is defeated
+        Progress.anubisBossDeafeated = true;
 
         // restore the prevois music
         gp.stopMusic();
@@ -206,17 +210,19 @@ public class MON_anubis extends Entity {
 
         int roll = random.nextInt(100) + 1;
 
-        if (roll < 40) {
+        if (roll <= 20) {
             // Nothing
-        } else if (roll < 60) {
+        } else if (roll <= 43) {
             dropItem(new OBJ_Coin_Bronze(gp));
-        } else if (roll < 75) {
+        } else if (roll <= 53) {
+            dropItem(new OBJ_Coin_Silver(gp));
+        } else if (roll <= 71) {
             dropItem(new OBJ_Arrows(gp));
-        } else if (roll < 85) {
+        } else if (roll <= 83) {
             dropItem(new OBJ_Heart(gp));
-        } else if (roll < 93) {
+        } else if (roll <= 92) {
             dropItem(new OBJ_ManaCrystal(gp));
-        } else if (roll < 98) {
+        } else if (roll <= 98) {
             dropItem(new OBJ_Potion_Blue(gp));
         } else {
             dropItem(new OBJ_Potion_Red(gp));

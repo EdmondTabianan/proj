@@ -4,7 +4,11 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 
+import object.OBJ_IronDoor;
+
 public class EndingManager {
+
+    private static final int CREDIT_SCROLL_PIXELS_PER_SECOND = 150;
     
     GamePanel gp;
     Graphics2D g2;
@@ -24,18 +28,18 @@ public class EndingManager {
     
     // Credits data
     private String[][] credits = {
-        {"DIRECTOR", "Zaki Bjorn Cardenas"},
-        {"ASSISTANT DIRECTOR", "Kim Mendoza"},
+        {"DIRECTOR", "Cremon"},
+        {"ASSISTANT DIRECTOR", "Cremon"},
         {"", ""},
-        {"HEAD ARTIST / UI", "Albir Damahan"},
-        {"ARTISTS", "Kirk Iglesia, Arvin Fornal, Kim Mendoza, Edmond Tabianan"},
+        {"HEAD ARTIST / UI", "Cremon"},
+        {"ARTISTS", "Cremon"},
         {"", ""},
-        {"HEAD PROGRAMMER", "Edmond Tabianan"},
-        {"CO-PROGRAMMER", "Zaki Cardenas"},
+        {"HEAD PROGRAMMER", "Cremon"},
+        {"CO-PROGRAMMER", "Cremon"},
         {"", ""},
         {"SPECIAL THANKS", "Family & Friends"},
         {"", ""},
-        {"© 2024", "All Rights Reserved"}
+        {"© 2027", "All Rights Reserved"}
     };
     
     // Post-story text
@@ -85,7 +89,7 @@ public class EndingManager {
                 drawCredits();
                 break;
             default:
-                returnToTitle();
+                continueAfterEnding();
                 break;
         }
     }
@@ -151,29 +155,26 @@ public class EndingManager {
         g2.setColor(new Color(0, 0, 0, 200));
         g2.fillRect(0, 0, gp.ScreenWidth, gp.ScreenHeight);
         
-        int y = 50; // Start higher (was 100)
-        int spacing = 25; // Reduced spacing (was 35)
+        long elapsedTime = System.currentTimeMillis() - creditStartTime;
+        int scrollOffset = (int)(elapsedTime * CREDIT_SCROLL_PIXELS_PER_SECOND / 1000);
+        int y = gp.ScreenHeight + 50 - scrollOffset;
+        int spacing = 25;
         
-        // Title - smaller
-        g2.setFont(new Font("Times New Roman", Font.BOLD, 40)); // Smaller (was 56)
+        g2.setFont(new Font("Times New Roman", Font.BOLD, 40));
         g2.setColor(new Color(255, 215, 0));
         String title = "THE HUNT";
         int x = gp.ScreenWidth/2 - g2.getFontMetrics().stringWidth(title)/2;
         g2.drawString(title, x, y);
-        y += 30; // Reduced (was 50)
+        y += 30;
         
-        g2.setFont(new Font("Times New Roman", Font.BOLD, 24)); // Smaller (was 32)
+        g2.setFont(new Font("Times New Roman", Font.BOLD, 24));
         g2.setColor(new Color(200, 150, 50));
         String subtitle = "Lost Tomb of Cleopatra";
         x = gp.ScreenWidth/2 - g2.getFontMetrics().stringWidth(subtitle)/2;
         g2.drawString(subtitle, x, y);
-        y += 40; // Reduced (was 70)
+        y += 40;
         
-        long currentTime = System.currentTimeMillis();
-        long elapsedTime = currentTime - creditStartTime;
-        int linesToShow = (int)(elapsedTime / 500); // Faster (was 600)
-        
-        for (int i = 0; i < credits.length && i < linesToShow; i++) {
+        for (int i = 0; i < credits.length; i++) {
             String[] credit = credits[i];
             
             if (credit[0].isEmpty()) {
@@ -181,24 +182,21 @@ public class EndingManager {
                 continue;
             }
             
-            // Role - smaller font
-            g2.setFont(new Font("Times New Roman", Font.BOLD, 18)); // Smaller (was 24)
+            g2.setFont(new Font("Times New Roman", Font.BOLD, 18));
             g2.setColor(new Color(255, 200, 100));
-            g2.drawString(credit[0], gp.ScreenWidth/2 - 200, y); // Adjusted position
+            g2.drawString(credit[0], gp.ScreenWidth/2 - 200, y);
             
-            // Names - smaller font
-            g2.setFont(new Font("Times New Roman", Font.PLAIN, 18)); // Smaller (was 24)
+            g2.setFont(new Font("Times New Roman", Font.PLAIN, 18));
             g2.setColor(Color.WHITE);
             
-            // Handle long artist lists
             String names = credit[1];
-            if (g2.getFontMetrics().stringWidth(names) > 300) { // Reduced threshold
+            if (g2.getFontMetrics().stringWidth(names) > 300) {
                 String[] nameArray = names.split(", ");
                 StringBuilder line1 = new StringBuilder();
                 StringBuilder line2 = new StringBuilder();
                 
                 for (String name : nameArray) {
-                    if (line1.length() + name.length() < 20) { // Reduced (was 25)
+                    if (line1.length() + name.length() < 20) {
                         if (line1.length() > 0) line1.append(", ");
                         line1.append(name);
                     } else {
@@ -207,36 +205,35 @@ public class EndingManager {
                     }
                 }
                 
-                g2.drawString(line1.toString(), gp.ScreenWidth/2 + 40, y); // Adjusted
+                g2.drawString(line1.toString(), gp.ScreenWidth/2 + 40, y);
                 if (line2.length() > 0) {
-                    g2.drawString(line2.toString(), gp.ScreenWidth/2 + 40, y + 20); // Adjusted
+                    g2.drawString(line2.toString(), gp.ScreenWidth/2 + 40, y + 20);
                     y += 20;
                 }
             } else {
-                g2.drawString(names, gp.ScreenWidth/2 + 40, y); // Adjusted
+                g2.drawString(names, gp.ScreenWidth/2 + 40, y);
             }
             
             y += spacing;
         }
         
-        // Show all credits and exit prompt
-        if (linesToShow >= credits.length) {
-            y = gp.ScreenHeight - 60; // Adjusted (was -100)
+        if (y < 0) {
+            y = gp.ScreenHeight - 60;
             
-            g2.setFont(new Font("Times New Roman", Font.ITALIC, 16)); // Smaller
+            g2.setFont(new Font("Times New Roman", Font.ITALIC, 16));
             g2.setColor(new Color(150, 150, 150));
             String thanksText = "Thank you for playing!";
             x = gp.ScreenWidth/2 - g2.getFontMetrics().stringWidth(thanksText)/2;
             g2.drawString(thanksText, x, y);
             y += 20;
             
-            String resetText = "Press ENTER to return to title screen";
+            String resetText = "Press ENTER to continue exploring";
             x = gp.ScreenWidth/2 - g2.getFontMetrics().stringWidth(resetText)/2;
             g2.drawString(resetText, x, y);
             
             if (gp.keyH.enterPressed) {
                 gp.keyH.enterPressed = false;
-                returnToTitle();
+                continueAfterEnding();
             }
         }
     }
@@ -275,9 +272,25 @@ public class EndingManager {
         }
     }
     
-    private void returnToTitle() {
-        gp.resetGame(true);
-        gp.gameState = gp.titleState;
+    public void continueAfterEnding() {
+        int bossMap = 5;
+        if (bossMap < gp.obj.length && gp.obj[bossMap] != null) {
+            for (int i = 0; i < gp.obj[bossMap].length; i++) {
+                if (gp.obj[bossMap][i] != null &&
+                        OBJ_IronDoor.objName.equals(gp.obj[bossMap][i].name)) {
+                    gp.obj[bossMap][i] = null;
+                }
+            }
+        }
+
+        gp.bossBattleOn = false;
+        gp.player.drawing = true;
+        gp.ui.npc = null;
+        gp.ui.dialogueEntity = null;
+        gp.csManager.sceneNum = gp.csManager.NA;
+        gp.csManager.scenePhase = 0;
+        gp.gameState = gp.playState;
+        gp.keyH.enterPressed = false;
         gp.stopMusic();
         gp.playMusic(0);
         

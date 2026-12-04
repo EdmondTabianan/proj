@@ -101,7 +101,8 @@ updates.
 - **Combat and defense:** Melee and ranged attacks use collision-aware hit
   detection. Defense reduces incoming damage with
   `attack / (1 + 0.06 * defense)`; positive hits deal at least one damage.
-  Correctly timed, directional guarding can block an attack.
+  Correctly timed, directional guarding can block an attack. Player max health
+  starts at 6, increases by 2 per level, and is capped at 30.
 - **Ice magic:** Ice projectiles freeze enemies for 1.5 seconds, prevent
   knockback on a freeze hit, and display a translucent frozen effect sized to
   cover large enemies and the boss.

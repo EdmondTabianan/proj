@@ -7,6 +7,7 @@ import main.GamePanel;
 import object.OBJ_Arrows;
 import object.OBJ_Bato;
 import object.OBJ_Coin_Bronze;
+import object.OBJ_Coin_Silver;
 import object.OBJ_Heart;
 import object.OBJ_ManaCrystal;
 import object.OBJ_Potion_Blue;
@@ -82,28 +83,31 @@ public class MON_EarthSlime extends Entity {
     }
     public void checkDrop() {
 
-        int roll = new Random().nextInt(100)+1; // 0–99
+        int roll = new Random().nextInt(100) + 1;
 
-        if (roll < 40) {
-            // no drop (40%)
+        if (roll <= 20) {
+            // No drop
         }
-        else if (roll < 60) {
-            dropItem(new OBJ_Coin_Bronze(gp));     // 20%
+        else if (roll <= 43) {
+            dropItem(new OBJ_Coin_Bronze(gp));
         }
-        else if (roll < 75) {
-            dropItem(new OBJ_Arrows(gp));      // 15%
+        else if (roll <= 53) {
+            dropItem(new OBJ_Coin_Silver(gp));
         }
-        else if (roll < 85) {
-            dropItem(new OBJ_Heart(gp));         // 10%
+        else if (roll <= 71) {
+            dropItem(new OBJ_Arrows(gp));
         }
-        else if (roll < 93) {
-            dropItem(new OBJ_ManaCrystal(gp));   // 8%
+        else if (roll <= 83) {
+            dropItem(new OBJ_Heart(gp));
         }
-        else if (roll < 98) {
-            dropItem(new OBJ_Potion_Blue(gp));   // 5%
+        else if (roll <= 92) {
+            dropItem(new OBJ_ManaCrystal(gp));
         }
-        else if (roll < 100) {
-            dropItem(new OBJ_Potion_Red(gp));    // 2%
+        else if (roll <= 98) {
+            dropItem(new OBJ_Potion_Blue(gp));
+        }
+        else {
+            dropItem(new OBJ_Potion_Red(gp));
         }
 
     }

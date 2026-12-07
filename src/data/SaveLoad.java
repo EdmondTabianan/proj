@@ -27,6 +27,17 @@ import object.OBJ_ManaCrystal;
 import object.OBJ_Arrows;
 import object.OBJ_Doors;
 import object.OBJ_ice;
+import object.OBJ_IronDoor;
+import object.OBJ_Cleopatra_tomb;
+import object.OBJ_torch;
+import object.OBJ_display_axe;
+import object.OBJ_display_bow;
+import object.OBJ_display_shield;
+import object.OBJ_display_sword;
+import monster.MON_EarthSlime;
+import monster.MON_MOMMY;
+import monster.MON_Snake;
+import monster.MON_anubis;
 
 public class SaveLoad {
     GamePanel gp;
@@ -104,7 +115,28 @@ public class SaveLoad {
         }
         // Door
         else if (lowerName.contains("door")) {
-            obj = new OBJ_Doors(gp);
+            obj = lowerName.contains("iron")
+                    ? new OBJ_IronDoor(gp)
+                    : new OBJ_Doors(gp);
+        }
+        // Special map objects
+        else if (lowerName.contains("tomb") || lowerName.contains("cleopatra")) {
+            obj = new OBJ_Cleopatra_tomb(gp);
+        }
+        else if (lowerName.contains("torch")) {
+            obj = new OBJ_torch(gp);
+        }
+        else if (lowerName.contains("display_axe") || lowerName.contains("display axe")) {
+            obj = new OBJ_display_axe(gp);
+        }
+        else if (lowerName.contains("display_bow") || lowerName.contains("display bow")) {
+            obj = new OBJ_display_bow(gp);
+        }
+        else if (lowerName.contains("display_shield") || lowerName.contains("display shield")) {
+            obj = new OBJ_display_shield(gp);
+        }
+        else if (lowerName.contains("display_sword") || lowerName.contains("display sword")) {
+            obj = new OBJ_display_sword(gp);
         }
         // Ice
         else if (lowerName.contains("ice")) {
@@ -117,6 +149,63 @@ public class SaveLoad {
         }
         
         return obj;
+    }
+
+    private Entity getMonster(String monsterName) {
+        if (monsterName == null) return null;
+        String lowerName = monsterName.toLowerCase();
+        if (lowerName.contains("slime")) return new MON_EarthSlime(gp);
+        if (lowerName.contains("snake")) return new MON_Snake(gp);
+        if (lowerName.contains("anubis")) return new MON_anubis(gp);
+        if (lowerName.contains("mummy") || lowerName.contains("mommy")) return new MON_MOMMY(gp);
+        return null;
+    }
+
+    private boolean inventoryContainsName(String name) {
+        if (gp.player == null || gp.player.inventory == null) return false;
+        for (Entity item : gp.player.inventory) {
+            if (item != null && item.name != null && item.name.equalsIgnoreCase(name)) return true;
+        }
+        return false;
+    }
+
+    private void ensureQuestRewards() {
+        boolean hasTablet = gp.player != null &&
+                (gp.player.hasTablet || inventoryContainsName("Ancient Tablet"));
+        boolean hasAxe = inventoryContainsName("Woodcutter axe");
+
+        if (hasTablet) {
+            gp.player.hasTablet = true;
+            gp.tabletCollected = true;
+        }
+
+        if (gp.tabletCollected || gp.questProgress >= 2) {
+            gp.tabletSpawned = true;
+        }
+
+        if (gp.tabletCollected && !hasAxe && gp.questProgress < 5) {
+            boolean axeInWorld = false;
+            for (int map = 0; map < gp.maxMap; map++) {
+                for (Entity item : gp.obj[map]) {
+                    if (item instanceof OBJ_Axe) {
+                        axeInWorld = true;
+                        break;
+                    }
+                }
+            }
+            if (!axeInWorld) {
+                for (int slot = 0; slot < gp.obj[0].length; slot++) {
+                    if (gp.obj[0][slot] == null) {
+                        Entity axe = new OBJ_Axe(gp);
+                        axe.worldX = gp.TileSize * 18;
+                        axe.worldY = gp.TileSize * 6;
+                        gp.obj[0][slot] = axe;
+                        gp.axeSpawned = true;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     public void save(int slot) {
@@ -155,6 +244,55 @@ public class SaveLoad {
             // Save pickup items status
             if (gp.aSetter != null) {
                 ds.itemPickedUp = gp.aSetter.getItemPickedUp();
+            }
+
+            ds.questSlimesSpawned = gp.questSlimesSpawned;
+            ds.tabletSpawned = gp.tabletSpawned;
+            ds.tabletCollected = gp.tabletCollected;
+            ds.axeSpawned = gp.axeSpawned;
+
+            // Save every live world object, including dropped and NPC-given items.
+            ds.objectMaps = new ArrayList<>();
+            ds.objectSlots = new ArrayList<>();
+            ds.objectNames = new ArrayList<>();
+            ds.objectWorldX = new ArrayList<>();
+            ds.objectWorldY = new ArrayList<>();
+            ds.objectAmounts = new ArrayList<>();
+            ds.objectIsPickup = new ArrayList<>();
+            for (int map = 0; map < gp.maxMap; map++) {
+                for (int worldSlot = 0; worldSlot < gp.obj[map].length; worldSlot++) {
+                    Entity item = gp.obj[map][worldSlot];
+                    if (item != null) {
+                        ds.objectMaps.add(map);
+                        ds.objectSlots.add(worldSlot);
+                        ds.objectNames.add(item.name);
+                        ds.objectWorldX.add(item.worldX);
+                        ds.objectWorldY.add(item.worldY);
+                        ds.objectAmounts.add(item.amount);
+                        ds.objectIsPickup.add(item.isPickup);
+                    }
+                }
+            }
+
+            // Save every live monster so quest encounters do not resurrect or disappear.
+            ds.monsterMaps = new ArrayList<>();
+            ds.monsterSlots = new ArrayList<>();
+            ds.monsterNames = new ArrayList<>();
+            ds.monsterWorldX = new ArrayList<>();
+            ds.monsterWorldY = new ArrayList<>();
+            ds.monsterLife = new ArrayList<>();
+            for (int map = 0; map < gp.maxMap; map++) {
+                for (int monsterSlot = 0; monsterSlot < gp.monster[map].length; monsterSlot++) {
+                    Entity monster = gp.monster[map][monsterSlot];
+                    if (monster != null && monster.alive) {
+                        ds.monsterMaps.add(map);
+                        ds.monsterSlots.add(monsterSlot);
+                        ds.monsterNames.add(monster.name);
+                        ds.monsterWorldX.add(monster.worldX);
+                        ds.monsterWorldY.add(monster.worldY);
+                        ds.monsterLife.add(monster.life);
+                    }
+                }
             }
             
             // SAVE INVENTORY ITEMS
@@ -238,6 +376,10 @@ public class SaveLoad {
             gp.player.snakeKillCount = ds.snakeKillCount;
             gp.questProgress = ds.questProgress;
             gp.dingTrialStarted = ds.dingTrialStarted;
+            gp.questSlimesSpawned = ds.questSlimesSpawned;
+            gp.tabletSpawned = ds.tabletSpawned;
+            gp.tabletCollected = ds.tabletCollected;
+            gp.axeSpawned = ds.axeSpawned;
             
             
             // Load player position and map
@@ -336,6 +478,65 @@ public class SaveLoad {
             gp.player.getImage();
             gp.player.getAttackImage();
             gp.player.getGuardImage();
+
+            // Rebuild maps exactly. The world-object snapshot prevents dropped and
+            // NPC-given items from disappearing, and the monster snapshot prevents
+            // defeated quest enemies from automatically resurrecting.
+            if (gp.aSetter != null) {
+                for (int map = 0; map < gp.maxMap; map++) {
+                    gp.aSetter.clearMapAssets(map);
+                    gp.aSetter.setNPC(map);
+                    gp.aSetter.setInteractiveTile(map);
+                }
+
+                gp.aSetter.setItemPickedUp(ds.itemPickedUp);
+
+                if (ds.objectMaps != null) {
+                    for (int i = 0; i < ds.objectMaps.size(); i++) {
+                        int map = ds.objectMaps.get(i);
+                        int worldSlot = ds.objectSlots.get(i);
+                        if (map < 0 || map >= gp.maxMap || worldSlot < 0 || worldSlot >= gp.obj[map].length) continue;
+                        Entity item = getObject(ds.objectNames.get(i));
+                        if (item != null) {
+                            item.worldX = ds.objectWorldX.get(i);
+                            item.worldY = ds.objectWorldY.get(i);
+                            item.amount = ds.objectAmounts.get(i);
+                            item.isPickup = ds.objectIsPickup.get(i);
+                            gp.obj[map][worldSlot] = item;
+                        }
+                    }
+                } else {
+                    for (int map = 0; map < gp.maxMap; map++) {
+                        gp.aSetter.setObject(map);
+                    }
+                }
+
+                if (ds.monsterMaps != null) {
+                    for (int i = 0; i < ds.monsterMaps.size(); i++) {
+                        int map = ds.monsterMaps.get(i);
+                        int monsterSlot = ds.monsterSlots.get(i);
+                        if (map < 0 || map >= gp.maxMap || monsterSlot < 0 || monsterSlot >= gp.monster[map].length) continue;
+                        Entity monster = getMonster(ds.monsterNames.get(i));
+                        if (monster != null) {
+                            monster.worldX = ds.monsterWorldX.get(i);
+                            monster.worldY = ds.monsterWorldY.get(i);
+                            monster.life = ds.monsterLife.get(i);
+                            monster.alive = true;
+                            if (monster instanceof MON_EarthSlime) ((MON_EarthSlime) monster).setSpawnPoint(monster.worldX, monster.worldY);
+                            if (monster instanceof MON_Snake) ((MON_Snake) monster).setSpawnPoint(monster.worldX, monster.worldY);
+                            gp.monster[map][monsterSlot] = monster;
+                        }
+                    }
+                } else {
+                    for (int map = 0; map < gp.maxMap; map++) {
+                        gp.aSetter.setMonster(map);
+                    }
+                }
+            }
+
+            gp.tabletCollected = gp.player.hasTablet ||
+                    inventoryContainsName("Ancient Tablet");
+            ensureQuestRewards();
                         
         } catch (Exception e) {
             e.printStackTrace();

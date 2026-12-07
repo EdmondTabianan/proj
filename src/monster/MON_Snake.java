@@ -26,6 +26,11 @@ public class MON_Snake extends Entity {
     private int lungePhase;
     private String lungeDirection;
 
+    // How long the snake holds the coiled wind-up pose before it strikes
+    // (in game frames; 60 frames = 1 second at 60 FPS). Set to 0 to disable.
+    private static final int LUNGE_WINDUP_FRAMES = 12;
+    private int lungeWindupCounter;
+
     public MON_Snake(GamePanel gp) {
         super(gp);
         this.gp = gp;
@@ -52,14 +57,7 @@ public class MON_Snake extends Entity {
         solidAreaDefaultY = solidArea.y;
 
         getImage();
-        attackUp1 = up1;
-        attackUp2 = up2;
-        attackDown1 = down1;
-        attackDown2 = down2;
-        attackLeft1 = left1;
-        attackLeft2 = left2;
-        attackRight1 = right1;
-        attackRight2 = right2;
+        getAttackImage();
     }
     
     // Alternative constructor with explicit spawn position
@@ -78,6 +76,21 @@ public class MON_Snake extends Entity {
         left2 = setup("/monster/snik_left_2", gp.TileSize, gp.TileSize);
         right1 = setup("/monster/snik_righ_1", gp.TileSize, gp.TileSize);
         right2 = setup("/monster/snik_righ_2", gp.TileSize, gp.TileSize);
+    }
+
+    // Lunge attack sprites.
+    // Frame 1 = coiled wind-up, frame 2 = stretched strike.
+    // Up uses the left-facing art and down uses the right-facing art,
+    // the same way the walking sprites are set up above.
+    public void getAttackImage() {
+        attackUp1 = setup("/monster/snik_left_lunge_1", gp.TileSize, gp.TileSize);
+        attackUp2 = setup("/monster/snik_left_lunge_2", gp.TileSize, gp.TileSize);
+        attackDown1 = setup("/monster/snik_right_lunge_1", gp.TileSize, gp.TileSize);
+        attackDown2 = setup("/monster/snik_right_lunge_2", gp.TileSize, gp.TileSize);
+        attackLeft1 = setup("/monster/snik_left_lunge_1", gp.TileSize, gp.TileSize);
+        attackLeft2 = setup("/monster/snik_left_lunge_2", gp.TileSize, gp.TileSize);
+        attackRight1 = setup("/monster/snik_right_lunge_1", gp.TileSize, gp.TileSize);
+        attackRight2 = setup("/monster/snik_right_lunge_2", gp.TileSize, gp.TileSize);
     }
 
     public void setAction() {
@@ -107,8 +120,18 @@ public class MON_Snake extends Entity {
             lungeDistanceMoved = 0;
             lungePeakDistance = 0;
             lungePhase = 0;
+            lungeWindupCounter = 0;
             lungeDirection = Direction;
         }
+
+        // Wind-up: hold the coiled pose (frame 1) before striking
+        if (lungeWindupCounter < LUNGE_WINDUP_FRAMES) {
+            lungeWindupCounter++;
+            spriteNum = 1;
+            return;
+        }
+
+        updateLungeSprite();
 
         int step = Math.max(1, gp.TileSize / 4);
         int targetDistance = getLungeTargetDistance();
@@ -154,6 +177,12 @@ public class MON_Snake extends Entity {
         }
     }
 
+    // Strike frame (2) while thrusting forward, coil frame (1) while pulling back
+    private void updateLungeSprite() {
+        boolean thrusting = lungePhase == 0 || lungePhase == 2;
+        spriteNum = thrusting ? 2 : 1;
+    }
+
     private int getLungeTargetDistance() {
         switch (lungePhase) {
             case 0:
@@ -197,6 +226,7 @@ public class MON_Snake extends Entity {
         lungeDistanceMoved = 0;
         lungePeakDistance = 0;
         lungePhase = 0;
+        lungeWindupCounter = 0;
     }
     
     public void damageReaction() {

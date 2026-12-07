@@ -124,6 +124,20 @@ public class LoadingManager {
                 gp.player = new Player(gp, gp.keyH, characterChoice);
                 gp.player.setDefaultValues();
                 gp.player.setItems();
+
+                // New Game must clear every quest and trigger flag. Rebuilding assets
+                // here is not enough if stale questProgress or spawn flags remain.
+                gp.currentMap = 0;
+                gp.questProgress = 0;
+                gp.dingTrialStarted = false;
+                gp.questSlimesSpawned = false;
+                gp.tabletSpawned = false;
+                gp.tabletCollected = false;
+                gp.axeSpawned = false;
+                data.Progress.anubisBossDeafeated = false;
+                if (gp.aSetter != null) {
+                    gp.aSetter.resetAllPickedUpItems();
+                }
                 
                 loadingProgress = 50;
                 Thread.sleep(50);

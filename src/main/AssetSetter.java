@@ -325,7 +325,8 @@ public class AssetSetter {
         // Then add quest-dependent monsters
         if (currentMap == 0) {
             // Map 0 - Add quest slimes if needed
-            if (gp.questProgress >= 1) {
+            if (gp.questProgress >= 1 && gp.questProgress < 2 &&
+                    gp.player != null && gp.player.killCount < 3) {
                 addQuestMonsters(currentMap, index, new int[][]{
                     {32, 32}, {30, 30}, {34, 28}
                 }, MON_EarthSlime.class);

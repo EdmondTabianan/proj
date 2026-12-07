@@ -584,13 +584,25 @@ public class Player extends Entity {
                     gp.obj[gp.currentMap][i] = null;
     
                     if (hasTablet == true) {
-                        // Spawn axe
-                        for (int j = 0; j < gp.obj.length; j++) {
-                            if (gp.obj[gp.currentMap][j] == null) {
-                                gp.obj[gp.currentMap][j] = new OBJ_Axe(gp);
-                                gp.obj[gp.currentMap][j].worldX = gp.TileSize * 18;
-                                gp.obj[gp.currentMap][j].worldY = gp.TileSize * 6;
-                                break;
+                        gp.tabletCollected = true;
+                        if (!gp.axeSpawned) {
+                            boolean axeAlreadyInWorld = false;
+                            for (Entity worldItem : gp.obj[gp.currentMap]) {
+                                if (worldItem instanceof OBJ_Axe) {
+                                    axeAlreadyInWorld = true;
+                                    break;
+                                }
+                            }
+                            if (!axeAlreadyInWorld) {
+                                for (int j = 0; j < gp.obj[gp.currentMap].length; j++) {
+                                    if (gp.obj[gp.currentMap][j] == null) {
+                                        gp.obj[gp.currentMap][j] = new OBJ_Axe(gp);
+                                        gp.obj[gp.currentMap][j].worldX = gp.TileSize * 18;
+                                        gp.obj[gp.currentMap][j].worldY = gp.TileSize * 6;
+                                        gp.axeSpawned = true;
+                                        break;
+                                    }
+                                }
                             }
                         }
                     }

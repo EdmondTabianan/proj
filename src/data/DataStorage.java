@@ -35,6 +35,29 @@ public class DataStorage implements Serializable {
     
     // PICKUP ITEMS STATUS
     public boolean[][][] itemPickedUp;
+
+    // WORLD OBJECTS - preserves dropped and NPC-given items
+    public ArrayList<Integer> objectMaps;
+    public ArrayList<Integer> objectSlots;
+    public ArrayList<String> objectNames;
+    public ArrayList<Integer> objectWorldX;
+    public ArrayList<Integer> objectWorldY;
+    public ArrayList<Integer> objectAmounts;
+    public ArrayList<Boolean> objectIsPickup;
+
+    // WORLD MONSTERS - preserves defeated/respawn state
+    public ArrayList<Integer> monsterMaps;
+    public ArrayList<Integer> monsterSlots;
+    public ArrayList<String> monsterNames;
+    public ArrayList<Integer> monsterWorldX;
+    public ArrayList<Integer> monsterWorldY;
+    public ArrayList<Integer> monsterLife;
+
+    // QUEST/TRIGGER STATE
+    public boolean questSlimesSpawned;
+    public boolean tabletSpawned;
+    public boolean tabletCollected;
+    public boolean axeSpawned;
     
     // INVENTORY ITEMS - FIX: Use consistent naming
     public ArrayList<String> itemNames = new ArrayList<>();   

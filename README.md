@@ -77,6 +77,16 @@ the northern ruins; then the sailor can take you to the pyramid. Fight through
 its ancient chambers, face Anubis, guardian of the dead, and discover whether
 you are worthy of Cleopatra's lost tomb.
 
+## NPC lore
+
+| NPC | Role and history |
+| --- | --- |
+| **Vhong** | The elder of the desert village and the first guide of the journey. Vhong protects the village from the creatures of the desert and remembers the old route toward Cleopatra's tomb. He trusts the hunter with the slime hunt, then gives the Ancient Tablet and opens the eastern passage. |
+| **Beverly** | An adviser who understands the dangers of the eastern passage. Beverly warns travelers about its venomous snakes and studies the routes beyond the village. She asks the hunter to clear the passage, hides the Snake Key nearby, and directs them toward Ding and the northern ruins. |
+| **Ding** | Keeper of the northern trial and guardian of the Pyramid Key's secret. Ding tests a hunter's resolve by demanding twelve monsters defeated after the trial begins. Only a hunter who has also proven worthy with the Snake Key may learn where the Pyramid Key is hidden. |
+| **The Sailor** | A seasoned traveler who carries voyagers between the First Island, the northern shore, and the pyramid. His boat will not cross into dangerous territory until the proper key is earned. When the ancient guardian falls, he recognizes the hunter as the hero who uncovered the lost tomb. |
+| **The Merchant** | A traveling supplier stationed near the ruins. The Merchant trades arrows, weapons, shields, and potions to hunters preparing for longer journeys and the dangers beyond the desert. |
+
 ## Quest walkthrough
 
 1. **Vhong - Slime hunt:** Speak to Vhong and defeat three slimes in the

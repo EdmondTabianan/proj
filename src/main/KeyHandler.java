@@ -310,12 +310,7 @@ public class KeyHandler implements KeyListener {
             spacePressed = false;
             shotKeyPressed = false;
             
-            // STEP 9: Reset assets for the loaded map
-            gp.aSetter.clearMapAssets(gp.currentMap);
-            gp.aSetter.setObject(gp.currentMap);
-            gp.aSetter.setNPC(gp.currentMap);
-            gp.aSetter.setMonster(gp.currentMap);
-            gp.aSetter.setInteractiveTile(gp.currentMap);
+            // STEP 9: Assets and live world entities are reconstructed by SaveLoad.
 
             if (!saveLoad.ensurePlayerPositionIsFree()) {
                 gp.ui.showMessage("Could not find a safe position for the loaded player.");

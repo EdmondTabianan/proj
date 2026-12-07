@@ -218,13 +218,13 @@ public class NPC_vhong extends Entity {
     public void speak() {
         facePlayer();
         
-        // Store whether this is the first meeting
-        boolean firstMeeting = (gp.questProgress == 0 && !slimesSpawned);
-        
-        // Spawn slimes if first meeting
-        if (firstMeeting) {
+        // Slimes spawn only when Vhong activates the quest. If they were already
+        // defeated outside the intended sequence, do not resurrect them.
+        boolean firstMeeting = gp.questProgress == 0 && !slimesSpawned;
+        if (firstMeeting && gp.player != null && gp.player.killCount == 0) {
             spawnSlimes();
             slimesSpawned = true;
+            gp.questSlimesSpawned = true;
             gp.ui.showMessage("Vhong: Defeat 3 slimes in the desert!");
         }
         
@@ -247,6 +247,15 @@ public class NPC_vhong extends Entity {
         // Case 1: First meeting completed - move to quest active (0 → 1)
         if (gp.questProgress == 0 && slimesSpawned) {
             gp.questProgress = 1;
+        }
+
+        // Recover if the player defeated slimes before the NPC conversation.
+        // Their completed slime kills are accepted once Vhong is spoken to.
+        if (gp.questProgress == 0 && gp.player != null && gp.player.killCount >= 3) {
+            gp.questProgress = 2;
+            spawnTablet();
+            gp.playSE(1);
+            gp.player.killCount = 0;
         }
         
         // Case 2: Quest completed (killCount >= 3) - give tablet reward (1 → 2)
@@ -324,6 +333,7 @@ public class NPC_vhong extends Entity {
                 gp.obj[currentMap][i].worldX = gp.TileSize * tabletX;
                 gp.obj[currentMap][i].worldY = gp.TileSize * tabletY;
                 tabletSpawned = true;
+                gp.tabletSpawned = true;
                 gp.ui.showMessage("An ancient tablet appears next to Vhong!");
                 break;
             }

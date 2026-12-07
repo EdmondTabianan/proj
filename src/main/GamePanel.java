@@ -52,6 +52,7 @@ public class GamePanel extends JPanel implements Runnable {
     public SaveLoad saveLoad = new SaveLoad(this);
     public CutsceneManager csManager = new CutsceneManager(this);
     public LoadingManager loadingManager;
+    public GameRenderer gameRenderer = new GameRenderer(this);
     Thread gameThread;
 
     // npc Direction
@@ -67,6 +68,9 @@ public class GamePanel extends JPanel implements Runnable {
     public Entity projectile[][] = new Entity[maxMap][20];
     ArrayList<Entity> entityList = new ArrayList<>();
     public boolean questSlimesSpawned = false;
+    public boolean tabletSpawned = false;
+    public boolean tabletCollected = false;
+    public boolean axeSpawned = false;
     public EndingManager endingManager;
 
     // GAME STATE
@@ -130,6 +134,10 @@ public class GamePanel extends JPanel implements Runnable {
             Progress.anubisBossDeafeated = false;
             questProgress = 0; // Reset quest progress
             dingTrialStarted = false;
+            questSlimesSpawned = false;
+            tabletSpawned = false;
+            tabletCollected = false;
+            axeSpawned = false;
             
             // Reset all assets
             aSetter.resetAllPickedUpItems();
@@ -318,120 +326,9 @@ public class GamePanel extends JPanel implements Runnable {
 
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        
-        // Enable anti-aliasing
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-    
-        // Always draw loading screen if loading
-        if (loadingManager != null && loadingManager.isLoading()) {
-            ui.drawLoadingScreen(g2);
-        } 
-        // If loading is complete AND we're in loading state, show loading screen until transition
-        else if (gameState == loadingState) {
-            ui.drawLoadingScreen(g2);
+        if (g instanceof Graphics2D) {
+            gameRenderer.draw((Graphics2D) g);
         }
-        else if (gameState == titleState) {
-            ui.draw(g2);
-        }
-        // ===== NEW: Handle ending state with EndingManager =====
-        else if (gameState == endingState) {
-            endingManager.draw(g2);
-        }
-        else if (gameState == playState || gameState == pauseState || 
-                 gameState == dialogueState || gameState == characterState ||
-                 gameState == optionsState || gameState == gameOverState ||
-                 gameState == transitionState || gameState == tradeState ||
-                 gameState == questState || gameState == cutsceneState) {
-            
-            ui.updateDialogueAnimation();
-            if (player != null) {
-                // Draw tile
-                tileM.draw(g2);
-    
-                // Draw interactive tiles
-                if (iTile[currentMap] != null) {
-                    for (int i = 0; i < iTile[1].length; i++) {
-                        if(iTile[currentMap][i] != null) {
-                            iTile[currentMap][i].draw(g2);
-                        }
-                    }
-                }
-    
-                // Add entities to the list
-                entityList.add(player);
-    
-                // Add NPCs
-                if (npc[currentMap] != null) {
-                    for(int i = 0; i < npc[1].length; i++) {
-                        if (npc[currentMap][i] != null) {
-                            entityList.add(npc[currentMap][i]);
-                        }
-                    }
-                }
-                
-                // Add objects
-                if (obj[currentMap] != null) {
-                    for(int i = 0; i < obj[1].length; i++) {
-                        if (obj[currentMap][i] != null) {
-                            entityList.add(obj[currentMap][i]);
-                        }
-                    }
-                }
-                
-                // Add monsters
-                if (monster[currentMap] != null) {
-                    for(int i = 0; i < monster[1].length; i++) {
-                        if (monster[currentMap][i] != null) {
-                            entityList.add(monster[currentMap][i]);
-                        }
-                    }
-                }
-                
-                // Add projectiles
-                if (projectile[currentMap] != null) {
-                    for(int i = 0; i < projectile[1].length; i++) {
-                        if (projectile[currentMap][i] != null) {
-                            entityList.add(projectile[currentMap][i]);
-                        }
-                    }
-                }
-    
-                // Sort by Y position for proper drawing order
-                if (entityList.size() > 0) {
-                    Collections.sort(entityList, new Comparator<Entity>() {
-                        @Override
-                        public int compare(Entity e1, Entity e2) {
-                            return Integer.compare(e1.worldY, e2.worldY);
-                        }
-                    });
-                }
-    
-                // Draw entities
-                for (int i = 0; i < entityList.size(); i++) {
-                    entityList.get(i).draw(g2);
-                }
-                
-                // Empty entities list
-                entityList.clear();
-    
-                csManager.draw(g2);
-    
-                // Draw UI
-                ui.draw(g2);
-            } else {
-                gameState = titleState;
-                ui.draw(g2);
-            }
-        }
-        
-        // For transition state, still draw loading screen
-        else if (gameState == transitionState) {
-            ui.drawLoadingScreen(g2);
-        }
-    
-        g2.dispose();  
     }
 
     public void playMusic(int i) {

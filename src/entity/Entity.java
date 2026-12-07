@@ -5,16 +5,11 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Random;
 
-import javax.imageio.ImageIO;
-
 import ai.Node;
 import main.GamePanel;
-import main.UtilityTool;
 
 public class Entity {
 
@@ -1035,20 +1030,7 @@ public class Entity {
     }
     
     public BufferedImage setup(String imagePath, int width, int height) {
-        UtilityTool uTool = new UtilityTool();
-        try (InputStream imageStream = getClass().getResourceAsStream(imagePath + ".png")) {
-            if (imageStream == null) {
-                throw new IllegalStateException("Image resource not found on classpath: " + imagePath + ".png");
-            }
-
-            BufferedImage image = ImageIO.read(imageStream);
-            if (image == null) {
-                throw new IllegalStateException("Unsupported image resource: " + imagePath + ".png");
-            }
-            return uTool.scaleImage(image, width, height);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to read image resource: " + imagePath + ".png", e);
-        }
+        return main.SpriteManager.loadScaled(imagePath + ".png", width, height);
     }
     
     public void searchPath(int goalCol, int goalRow) {

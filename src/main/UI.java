@@ -125,17 +125,7 @@ public class UI {
     }
 
     private void loadLogoImage() {
-        InputStream logoStream = getClass().getResourceAsStream("/loading/logo.png");
-        if (logoStream == null) {
-            logoImage = null;
-            return;
-        }
-
-        try (InputStream stream = logoStream) {
-            logoImage = ImageIO.read(stream);
-        } catch (IOException e) {
-            throw new IllegalStateException("Unable to load /loading/logo.png", e);
-        }
+        logoImage = SpriteManager.load("/loading/logo.png");
     }
 
     public void drawLoadingScreen(Graphics2D g2) {
@@ -151,7 +141,14 @@ public class UI {
             int logoX = gp.ScreenWidth / 2 - logoWidth / 2;
             int logoY = gp.ScreenHeight / 2 - logoHeight - 60;
             
-            g2.drawImage(logoImage, logoX, logoY, logoWidth, logoHeight, null);
+            Graphics2D logoGraphics = (Graphics2D) g2.create();
+            try {
+                logoGraphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                logoGraphics.drawImage(logoImage, logoX, logoY, logoWidth, logoHeight, null);
+            } finally {
+                logoGraphics.dispose();
+            }
         }
         
         // Draw game title

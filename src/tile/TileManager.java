@@ -40,20 +40,10 @@ public class TileManager {
         tile[index].collision = collision;
 
         String resourcePath = "/tiles/" + imageName + ".png";
-        InputStream is = getClass().getResourceAsStream(resourcePath);
-
-        if (is == null && !imageName.equals("000")) {
-            is = getClass().getResourceAsStream("/tiles/000.png");
+        tile[index].image = main.SpriteManager.load(resourcePath);
+        if (tile[index].image == null && !imageName.equals("000")) {
+            tile[index].image = main.SpriteManager.load("/tiles/000.png");
         }
-
-        if (is != null) {
-            try (InputStream imageStream = is) {
-                tile[index].image = ImageIO.read(imageStream);
-            } catch (IOException e) {
-                tile[index].image = null;
-            }
-        }
-
         if (tile[index].image == null) {
             tile[index].image = new BufferedImage(
                 gp.TileSize, gp.TileSize, BufferedImage.TYPE_INT_ARGB);
@@ -327,7 +317,11 @@ public class TileManager {
                 // Create a default tile for any missing indices
                 try {
                     tile[i] = new Tile();
-                    tile[i].image = ImageIO.read(getClass().getResourceAsStream("/tiles/000.png"));
+                    tile[i].image = main.SpriteManager.load("/tiles/000.png");
+                    if (tile[i].image == null) {
+                        tile[i].image = new BufferedImage(
+                                gp.TileSize, gp.TileSize, BufferedImage.TYPE_INT_ARGB);
+                    }
                     tile[i].collision = true;
                 } catch (Exception e) {
                 }

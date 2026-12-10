@@ -7,8 +7,10 @@
 			"path": "../../../capstone"
 		},
 		{
-			"path": "../../../capstone_backend"
+			"path": "../../../../../../xampp/htdocs/capstone_backend"
 		}
 	],
-	"settings": {}
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "kmusic"
+	}
 }
